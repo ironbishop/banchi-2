@@ -97,6 +97,7 @@ main { touch-action: none; }
 .desk.dragging { cursor: grabbing; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
 .desk.dragging .top { stroke: #222; stroke-width: 1.5; }
 
+.reach { fill: rgba(48,164,108,.2); stroke: #30a46c; stroke-width: 2; stroke-dasharray: 4 3; }
 .target.ok { fill: rgba(48,164,108,.25); stroke: #30a46c; stroke-width: 2; }
 .target.no { fill: rgba(209,52,56,.18); stroke: #d13438; stroke-width: 2; }
 

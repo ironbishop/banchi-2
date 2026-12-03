@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ROWS, COLS, LEVELS, findTalkers, canPlace, generateLevel, blindCells,
+  ROWS, COLS, LEVELS, FRONT_COLS, findTalkers, canPlace, generateLevel, blindCells,
+  reachable, buildWorld, slide, findSnap, cellX, cellY,
 } from '../js/core.js';
 
 const lvl = (obstacles = []) => ({ blind: [], obstacles });
@@ -52,11 +53,41 @@ test('celle cieche: solo gli angoli della prima fila', () => {
   assert.deepEqual(b, [{ r: 0, c: 0 }, { r: 0, c: COLS - 1 }]);
 });
 
+const at = (d) => ({ x: cellX(d.c), y: cellY(d.r) });
+const same = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
+
+test('la cattedra chiude la corsia davanti alle prime colonne', () => {
+  assert.deepEqual(FRONT_COLS, [3, 4, 5, 6, 7, 8, 9]);
+});
+
+test('un banco circondato non può scivolare via', () => {
+  const l = lvl();
+  // banco 0 in (1,4) chiuso da tutti i lati; (2,9) libera ma irraggiungibile
+  const ds = [desk(0, 1, 4, 0), desk(1, 1, 3, null), desk(2, 1, 5, null), desk(3, 0, 4, null), desk(4, 2, 4, null)];
+  assert.equal(reachable(l, ds, 0).length, 0);
+  const world = buildWorld(l, ds, 0);
+  const end = slide(world, at(ds[0]), { x: cellX(4), y: cellY(2) + 200 });
+  assert.ok(same(end, at(ds[0])) || Math.abs(end.y - cellY(1)) < 60, 'non deve attraversare il banco sotto');
+  assert.equal(findSnap(l, ds, 0, end).r, 1);
+});
+
+test('i banchi non passano nel corridoio tra le file', () => {
+  const l = lvl();
+  // (1,0) libera, ma per arrivarci da (1,9) servirebbe passare in mezzo agli altri
+  const ds = [desk(0, 1, 9, 0)];
+  for (let c = 1; c < 9; c++) ds.push(desk(100 + c, 1, c, null));
+  for (let c = 0; c < 10; c++) ds.push(desk(200 + c, 0, c, null), desk(300 + c, 2, c, null));
+  assert.equal(reachable(l, ds, 0).length, 0);
+  const world = buildWorld(l, ds, 0);
+  const end = slide(world, at(ds[0]), { x: cellX(0), y: cellY(1) - 55 });
+  assert.ok(end.x > cellX(8), `è passato nel corridoio: ${JSON.stringify(end)}`);
+});
+
 for (let n = 1; n <= LEVELS.length; n++) {
-  test(`livello ${n}: generazione valida e risolvibile su 200 classi`, () => {
+  test(`livello ${n}: 150 classi valide e risolvibili con mosse lecite`, () => {
     const p = LEVELS[n - 1];
-    for (let seed = 1; seed <= 200; seed++) {
-      const { level, desks, solution } = generateLevel(n, seed * 7919);
+    for (let seed = 1; seed <= 150; seed++) {
+      const { level, desks, moves } = generateLevel(n, seed * 7919);
       const blocked = new Set([...level.blind, ...level.obstacles].map((x) => x.r * COLS + x.c));
       const seen = new Set();
       for (const d of desks) {
@@ -71,14 +102,53 @@ for (let n = 1; n <= LEVELS.length; n++) {
       for (const [g, k] of p.groups.entries())
         assert.equal(desks.filter((d) => d.group === g).length, k);
       assert.ok(findTalkers(level, desks).length >= 2, 'la classe iniziale deve avere chiacchiere');
-      // la soluzione ha gli stessi bambini (per colore) e nessuna chiacchiera
-      const sol = solution.map((s, i) => ({ id: i, ...s }));
-      assert.equal(sol.length, desks.length);
-      assert.equal(findTalkers(level, sol).length, 0);
-      for (const s of sol) assert.ok(!blocked.has(s.r * COLS + s.c));
+      assert.equal(level.par, moves.length);
+      // risolvi ripercorrendo il mescolamento al contrario, solo con mosse lecite
+      const ds = desks.map((d) => ({ ...d }));
+      for (const m of moves.slice().reverse()) {
+        const d = ds.find((x) => x.id === m.id);
+        assert.deepEqual({ r: d.r, c: d.c }, m.to);
+        assert.ok(reachable(level, ds, d.id).some((t) => t.r === m.from.r && t.c === m.from.c), 'mossa non lecita');
+        d.r = m.from.r;
+        d.c = m.from.c;
+      }
+      assert.equal(findTalkers(level, ds).length, 0);
     }
   });
 }
+
+test('fisica coerente con il modello a caselle', () => {
+  let checked = 0;
+  for (let n = 1; n <= LEVELS.length; n++) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { level, desks } = generateLevel(n, seed * 104729);
+      for (const d of desks) {
+        const world = buildWorld(level, desks, d.id);
+        const targets = reachable(level, desks, d.id);
+        // ogni casella raggiungibile si raggiunge davvero scivolando lungo il percorso
+        for (const t of targets) {
+          let pos = at(d);
+          for (const p of t.path) pos = slide(world, pos, p);
+          assert.ok(same(pos, { x: cellX(t.c), y: cellY(t.r) }), `livello ${n} banco ${d.id} -> ${t.r},${t.c}`);
+          checked++;
+        }
+        // e le caselle libere non raggiungibili non si raggiungono, comunque si tiri
+        const ok = new Set(targets.map((t) => t.r * COLS + t.c));
+        for (let r = 0; r < ROWS; r++)
+          for (let c = 0; c < COLS; c++) {
+            if (ok.has(r * COLS + c) || !canPlace(level, desks, d.id, r, c) || (r === d.r && c === d.c)) continue;
+            const goal = { x: cellX(c), y: cellY(r) };
+            for (const via of [goal, { x: cellX(c), y: 40 }, { x: cellX(d.c), y: 40 }]) {
+              let pos = slide(world, at(d), via);
+              pos = slide(world, pos, goal);
+              assert.ok(!same(pos, goal), `livello ${n}: banco ${d.id} è arrivato a ${r},${c} senza passaggio`);
+            }
+          }
+      }
+    }
+  }
+  assert.ok(checked > 100);
+});
 
 test('stesso seed, stessa classe', () => {
   assert.deepEqual(generateLevel(4, 123), generateLevel(4, 123));

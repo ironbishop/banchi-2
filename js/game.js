@@ -1,6 +1,7 @@
 import {
   ROWS, COLS, GEOM, GROUPS, LEVELS, OBSTACLE_TYPES,
-  cellX, cellY, findTalkers, canPlace, generateLevel, randomSeed,
+  cellX, cellY, findTalkers, generateLevel, randomSeed,
+  buildWorld, slide, findSnap, reachable,
 } from './core.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -111,6 +112,7 @@ function drawRoom() {
   for (const o of state.level.obstacles) drawObstacle(o, obst);
 
   layers = {
+    reach: el('g', {}, svg),
     lines: el('g', {}, svg),
     desks: el('g', {}, svg),
     bubbles: el('g', {}, svg),
@@ -197,6 +199,7 @@ function updateHud(talks) {
   t.textContent = talks;
   t.className = 'stat-value ' + (talks ? 'bad' : 'good');
   $('best').textContent = store(bestKey(state.level)) ?? '–';
+  $('par').textContent = state.level.par;
   $('btn-undo').disabled = state.history.length === 0 || state.won;
 }
 
@@ -219,14 +222,61 @@ function drawLegend() {
 // ---------- trascinamento (mouse e touch tramite Pointer Events) ----------
 
 let drag = null;
+let animating = false;
+
+function placeNode(g, pos) {
+  g.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
+}
+
+// Anima il banco lungo una serie di punti (già liberi), poi chiama done.
+function animate(g, points, done) {
+  animating = true;
+  const speed = 1.4; // unità SVG al millisecondo
+  let i = 0;
+  let from = points[0];
+  let t0 = performance.now();
+  function frame(now) {
+    while (i < points.length - 1) {
+      const to = points[i + 1];
+      const len = Math.hypot(to.x - from.x, to.y - from.y);
+      const k = len ? ((now - t0) * speed) / len : 1;
+      if (k < 1) {
+        placeNode(g, { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k });
+        requestAnimationFrame(frame);
+        return;
+      }
+      t0 += len / speed;
+      from = to;
+      i++;
+    }
+    placeNode(g, points[points.length - 1]);
+    animating = false;
+    done();
+  }
+  requestAnimationFrame(frame);
+}
+
+function cellRect(r, c, cls, parent) {
+  return el('rect', { class: cls, x: cellX(c) + 1, y: cellY(r) + 1, width: GEOM.cellW - 2, height: GEOM.deskH - 2, rx: 4 }, parent);
+}
 
 function startDrag(e, d, g) {
-  if (state.won || drag) return;
+  if (state.won || drag || animating) return;
   e.preventDefault();
   const p = svgPoint(e);
-  drag = { d, g, pointerId: e.pointerId, dx: p.x - cellX(d.c), dy: p.y - cellY(d.r), target: null };
+  const home = { x: cellX(d.c), y: cellY(d.r) };
+  drag = {
+    d, g, pointerId: e.pointerId,
+    dx: p.x - home.x, dy: p.y - home.y,
+    pos: home, trail: [home],
+    world: buildWorld(state.level, state.desks, d.id),
+    snap: { r: d.r, c: d.c },
+  };
   g.classList.add('dragging');
   layers.drag.appendChild(g); // sopra a tutto
+  // mostra dove può arrivare scivolando
+  layers.reach.replaceChildren();
+  for (const t of reachable(state.level, state.desks, d.id)) cellRect(t.r, t.c, 'reach', layers.reach);
   window.addEventListener('pointermove', onDragMove);
   window.addEventListener('pointerup', onDragEnd);
   window.addEventListener('pointercancel', onDragEnd);
@@ -235,39 +285,40 @@ function startDrag(e, d, g) {
 function onDragMove(e) {
   if (!drag || e.pointerId !== drag.pointerId) return;
   const p = svgPoint(e);
-  const x = Math.min(Math.max(p.x - drag.dx, 0), GEOM.width - GEOM.cellW);
-  const y = Math.min(Math.max(p.y - drag.dy, 0), GEOM.height - GEOM.deskH);
-  drag.g.setAttribute('transform', `translate(${x} ${y})`);
+  const want = { x: p.x - drag.dx, y: p.y - drag.dy };
+  drag.pos = slide(drag.world, drag.pos, want);
+  placeNode(drag.g, drag.pos);
+  const last = drag.trail[drag.trail.length - 1];
+  if (Math.hypot(drag.pos.x - last.x, drag.pos.y - last.y) > 3) drag.trail.push(drag.pos);
 
-  const c = Math.round((x - GEOM.originX) / GEOM.cellW);
-  const r = Math.round((y - GEOM.originY) / GEOM.rowPitch);
+  drag.snap = findSnap(state.level, state.desks, drag.d.id, drag.pos);
   layers.target.replaceChildren();
-  drag.target = null;
-  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
-  // abbastanza vicino alla casella?
-  if (Math.abs(y - cellY(r)) > GEOM.rowPitch * 0.45) return;
-  const ok = canPlace(state.level, state.desks, drag.d.id, r, c);
-  el('rect', {
-    class: 'target ' + (ok ? 'ok' : 'no'),
-    x: cellX(c) + 1, y: cellY(r) + 1, width: GEOM.cellW - 2, height: GEOM.deskH - 2, rx: 4,
-  }, layers.target);
-  if (ok) drag.target = { r, c };
+  if (drag.snap) cellRect(drag.snap.r, drag.snap.c, 'target ok', layers.target);
 }
 
 function onDragEnd(e) {
   if (!drag || e.pointerId !== drag.pointerId) return;
-  const { d, g, target } = drag;
+  const { d, g, pos, trail, snap } = drag;
   window.removeEventListener('pointermove', onDragMove);
   window.removeEventListener('pointerup', onDragEnd);
   window.removeEventListener('pointercancel', onDragEnd);
   drag = null;
-  if (target && (target.r !== d.r || target.c !== d.c)) {
-    state.history.push({ id: d.id, from: { r: d.r, c: d.c }, to: target });
-    d.r = target.r;
-    d.c = target.c;
+  layers.target.replaceChildren();
+  layers.reach.replaceChildren();
+  if (snap) {
+    animate(g, [pos, { x: cellX(snap.c), y: cellY(snap.r) }], () => {
+      if (snap.r !== d.r || snap.c !== d.c) {
+        state.history.push({ id: d.id, from: { r: d.r, c: d.c }, to: snap });
+        d.r = snap.r;
+        d.c = snap.c;
+      }
+      render();
+      checkWin();
+    });
+  } else {
+    // nessun posto libero qui: il banco torna indietro per la stessa strada
+    animate(g, [pos, ...trail.slice().reverse()], render);
   }
-  render();
-  checkWin();
 }
 
 // ---------- partita ----------
@@ -283,7 +334,9 @@ function checkWin() {
   fillLevelSelect();
   updateHud(0);
   $('win-text').textContent =
-    `Hai separato tutti i chiacchieroni in ${moves} ${moves === 1 ? 'mossa' : 'mosse'}.` +
+    `Hai separato tutti i chiacchieroni in ${moves} ${moves === 1 ? 'mossa' : 'mosse'}` +
+    (moves < state.level.par ? `, meglio dell'obiettivo (${state.level.par})! ⭐` :
+      moves === state.level.par ? ', proprio come l\'obiettivo! ⭐' : ` (obiettivo: ${state.level.par}).`) +
     (record && prev ? ' Nuovo record per questa classe!' : '');
   $('btn-next').hidden = state.level.num >= LEVELS.length;
   setTimeout(() => $('win').showModal(), 450);
@@ -320,16 +373,26 @@ function fillLevelSelect() {
 }
 
 function undo() {
-  if (state.won) return;
-  const m = state.history.pop();
+  if (state.won || animating || drag) return;
+  const m = state.history[state.history.length - 1];
   if (!m) return;
   const d = state.desks.find((x) => x.id === m.id);
-  d.r = m.from.r;
-  d.c = m.from.c;
-  render();
+  const way = reachable(state.level, state.desks, d.id).find((t) => t.r === m.from.r && t.c === m.from.c);
+  state.history.pop();
+  const g = layers.desks.querySelector(`[data-id="${d.id}"]`);
+  const finish = () => {
+    d.r = m.from.r;
+    d.c = m.from.c;
+    render();
+  };
+  if (way && g) {
+    layers.drag.appendChild(g);
+    animate(g, [{ x: cellX(d.c), y: cellY(d.r) }, ...way.path], finish);
+  } else finish();
 }
 
 function reset() {
+  if (animating || drag) return;
   state.desks = state.start.map((d) => ({ ...d }));
   state.history = [];
   state.won = false;
