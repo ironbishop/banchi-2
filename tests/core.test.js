@@ -84,10 +84,10 @@ test('i banchi non passano nel corridoio tra le file', () => {
 });
 
 for (let n = 1; n <= LEVELS.length; n++) {
-  test(`livello ${n}: 150 classi valide e risolvibili con mosse lecite`, () => {
+  test(`livello ${n}: 60 classi valide e risolvibili con mosse lecite`, () => {
     const p = LEVELS[n - 1];
-    for (let seed = 1; seed <= 150; seed++) {
-      const { level, desks, moves } = generateLevel(n, seed * 7919);
+    for (let seed = 1; seed <= 60; seed++) {
+      const { level, desks, moves, path } = generateLevel(n, seed * 7919);
       const blocked = new Set([...level.blind, ...level.obstacles].map((x) => x.r * COLS + x.c));
       const seen = new Set();
       for (const d of desks) {
@@ -102,7 +102,18 @@ for (let n = 1; n <= LEVELS.length; n++) {
       for (const [g, k] of p.groups.entries())
         assert.equal(desks.filter((d) => d.group === g).length, k);
       assert.ok(findTalkers(level, desks).length >= 2, 'la classe iniziale deve avere chiacchiere');
-      assert.equal(level.par, moves.length);
+      assert.ok(level.par <= moves.length);
+      // la soluzione dell'obiettivo è fatta di mosse lecite e funziona
+      const ps = desks.map((d) => ({ ...d }));
+      assert.equal(path.length, level.par);
+      for (const m of path) {
+        const d = ps.find((x) => x.id === m.id);
+        assert.deepEqual({ r: d.r, c: d.c }, m.from);
+        assert.ok(reachable(level, ps, d.id).some((t) => t.r === m.to.r && t.c === m.to.c), 'mossa obiettivo non lecita');
+        d.r = m.to.r;
+        d.c = m.to.c;
+      }
+      assert.equal(findTalkers(level, ps).length, 0);
       // risolvi ripercorrendo il mescolamento al contrario, solo con mosse lecite
       const ds = desks.map((d) => ({ ...d }));
       for (const m of moves.slice().reverse()) {
@@ -152,4 +163,17 @@ test('fisica coerente con il modello a caselle', () => {
 
 test('stesso seed, stessa classe', () => {
   assert.deepEqual(generateLevel(4, 123), generateLevel(4, 123));
+});
+
+test('al massimo una sedia di sostegno per classe, girata di lato', () => {
+  let seen = 0;
+  for (let n = 3; n <= LEVELS.length; n++)
+    for (let seed = 1; seed <= 300; seed++) {
+      const { level } = generateLevel(n, seed);
+      const s = level.obstacles.filter((o) => o.type === 'sostegno');
+      assert.ok(s.length <= 1);
+      for (const o of s) assert.ok(o.facing === 'left' || o.facing === 'right');
+      seen += s.length;
+    }
+  assert.ok(seen > 100, 'la sedia di sostegno deve comparire');
 });

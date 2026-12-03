@@ -18,7 +18,7 @@ export const GEOM = {
   limMaxAngle: 58, // oltre questo angolo (gradi) la LIM non si vede
   // cattedra + sedia della maestra: davanti a destra, vicino alle finestre, fuori dalla vista della LIM
   cattedra: { x: 570, y: 40, w: 120, h: 70 },
-  outside: 70, // spazio fuori dal muro sinistro, per il corridoio e la porta che si apre verso l'esterno
+  outside: 100, // spazio fuori dal muro sinistro, per il corridoio e la porta che si apre verso l'esterno
   inner: { x0: 20, y0: 20, x1: 700, y1: 480 }, // pavimento (dentro i muri)
 };
 
@@ -42,19 +42,21 @@ export const OBSTACLE_TYPES = [
   { type: 'armadio', label: 'Armadio' },
   { type: 'cestino', label: 'Cestino' },
   { type: 'pianta', label: 'Pianta' },
+  // una sola per classe: occupa il posto di un banco, girata di lato rispetto alle sedie degli alunni
+  { type: 'sostegno', label: 'Sedia di sostegno' },
 ];
 
 // groups: dimensione di ogni gruppo di chiacchieroni (stesso colore)
 // obstacles: ostacoli dentro le file; free: celle libere rimaste
 export const LEVELS = [
-  { title: 'Primo giorno', groups: [3], obstacles: 0, free: 8, scramble: 3 },
-  { title: 'Lunedì mattina', groups: [3, 2], obstacles: 0, free: 7, scramble: 4 },
-  { title: 'Dopo la ricreazione', groups: [3, 3], obstacles: 1, free: 6, scramble: 5 },
-  { title: 'Giorno di pioggia', groups: [4, 3], obstacles: 1, free: 5, scramble: 6 },
-  { title: 'Prima delle vacanze', groups: [3, 3, 2], obstacles: 2, free: 4, scramble: 7 },
-  { title: 'Il giorno dopo la gita', groups: [4, 3, 3], obstacles: 2, free: 4, scramble: 8 },
-  { title: 'Carnevale', groups: [4, 4, 3, 2], obstacles: 3, free: 3, scramble: 9 },
-  { title: 'Ultimo giorno di scuola', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 10 },
+  { title: 'Primo giorno', groups: [3], obstacles: 0, free: 8, scramble: 6, talk: 0.5, minPar: 2 },
+  { title: 'Lunedì mattina', groups: [3, 2], obstacles: 0, free: 7, scramble: 8, talk: 0.5, minPar: 2 },
+  { title: 'Dopo la ricreazione', groups: [3, 3], obstacles: 1, free: 6, scramble: 10, talk: 0.5, minPar: 3 },
+  { title: 'Giorno di pioggia', groups: [4, 3], obstacles: 1, free: 5, scramble: 12, talk: 0.55, minPar: 3 },
+  { title: 'Prima delle vacanze', groups: [3, 3, 2], obstacles: 2, free: 4, scramble: 14, talk: 0.55, minPar: 4 },
+  { title: 'Il giorno dopo la gita', groups: [4, 3, 3], obstacles: 2, free: 4, scramble: 16, talk: 0.6, minPar: 4 },
+  { title: 'Carnevale', groups: [4, 4, 3, 2], obstacles: 3, free: 3, scramble: 18, talk: 0.6, minPar: 5 },
+  { title: 'Ultimo giorno di scuola', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 20, talk: 0.6, minPar: 5 },
 ];
 
 const NAMES = [
@@ -397,7 +399,7 @@ export function solveArrangement(rng, avail, obstacles, counts, calm, tries = 40
 function scramble(rng, level, desks, steps, minTalk) {
   const moves = [];
   let talk = findTalkers(level, desks).length;
-  for (let i = 0; i < steps * 4 && (moves.length < steps || talk < minTalk); i++) {
+  for (let i = 0; i < steps * 2 && (moves.length < steps || talk < minTalk); i++) {
     const last = moves[moves.length - 1];
     const options = [];
     for (const d of desks) {
@@ -428,16 +430,57 @@ function scramble(rng, level, desks, steps, minTalk) {
   return moves;
 }
 
+function stateKey(desks) {
+  const cells = Array(ROWS * COLS).fill('.');
+  for (const d of desks) cells[d.r * COLS + d.c] = d.group === null ? 'o' : String(d.group);
+  return cells.join('');
+}
+
+// Cerca una soluzione corta (ricerca a fascio, livello per livello): la prima trovata
+// è la più corta tra quelle esplorate. Restituisce le mosse o null.
+export function solveBeam(level, desks, maxDepth = 14, width = 60) {
+  const start = desks.map((d) => ({ ...d }));
+  if (findTalkers(level, start).length === 0) return [];
+  let beam = [{ desks: start, moves: [] }];
+  const seen = new Set([stateKey(start)]);
+  for (let depth = 0; depth < maxDepth; depth++) {
+    const next = [];
+    for (const node of beam) {
+      for (const d of node.desks) {
+        for (const t of reachable(level, node.desks, d.id)) {
+          const nd = node.desks.map((x) => (x.id === d.id ? { ...x, r: t.r, c: t.c } : x));
+          const key = stateKey(nd);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const moves = [...node.moves, { id: d.id, from: { r: d.r, c: d.c }, to: { r: t.r, c: t.c } }];
+          const h = findTalkers(level, nd).length;
+          if (h === 0) return moves;
+          next.push({ desks: nd, moves, h });
+        }
+      }
+    }
+    if (!next.length) return null;
+    next.sort((a, b) => a.h - b.h);
+    beam = next.slice(0, width);
+  }
+  return null;
+}
+
 export function generateLevel(levelNum, seed) {
   const p = levelParams(levelNum);
   const rng = mulberry32(seed);
   const blind = blindCells();
-  for (let attempt = 0; attempt < 200; attempt++) {
+  let hardest = null;
+  let tries = 0;
+  for (let attempt = 0; attempt < 400; attempt++) {
     const candidates = shuffle(availableCells(blind, []), rng);
-    const obstacles = candidates.slice(0, p.obstacles).map((x) => ({
-      ...x,
-      type: OBSTACLE_TYPES[Math.floor(rng() * OBSTACLE_TYPES.length)].type,
-    }));
+    const obstacles = [];
+    for (const x of candidates.slice(0, p.obstacles)) {
+      const used = obstacles.some((o) => o.type === 'sostegno');
+      const pool = OBSTACLE_TYPES.filter((t) => !(used && t.type === 'sostegno'));
+      const type = pool[Math.floor(rng() * pool.length)].type;
+      obstacles.push(type === 'sostegno' ? { ...x, type, facing: rng() < 0.5 ? 'left' : 'right' } : { ...x, type });
+    }
     const avail = availableCells(blind, obstacles);
     const n = avail.length - p.free;
     const counts = p.groups.slice();
@@ -450,12 +493,20 @@ export function generateLevel(levelNum, seed) {
 
     const names = shuffle(NAMES.slice(), rng);
     const desks = solution.map((s, i) => ({ id: i, name: names[i % names.length], ...s }));
-    const minTalk = Math.max(2, Math.min(counts.length + 1, 4));
+    // più chiacchiere iniziali = classe più difficile da sistemare
+    const maxTalk = counts.reduce((a, k) => a + k - 1, 0);
+    const minTalk = Math.max(2, Math.ceil(maxTalk * p.talk));
     const moves = scramble(rng, level, desks, p.scramble, minTalk);
     if (findTalkers(level, desks).length < minTalk) continue;
 
-    level.par = moves.length;
-    return { level, desks, solution, moves };
+    const best = solveBeam(level, desks, moves.length);
+    const path = best && best.length < moves.length ? best : moves.slice().reverse().map((m) => ({ id: m.id, from: m.to, to: m.from }));
+    level.par = path.length;
+    const result = { level, desks, solution, moves, path };
+    // classe troppo facile per il livello? riprova (tenendo la più difficile trovata)
+    if (!hardest || level.par > hardest.level.par) hardest = result;
+    if (level.par >= p.minPar || ++tries >= 12) return hardest;
   }
+  if (hardest) return hardest;
   throw new Error(`Impossibile generare il livello ${levelNum} (seed ${seed})`);
 }

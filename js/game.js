@@ -3,6 +3,7 @@ import {
   cellX, cellY, findTalkers, generateLevel, randomSeed,
   buildWorld, slide, findSnap, reachable,
 } from './core.js';
+import { Corridor } from './corridor.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -60,6 +61,7 @@ function store(key, val) {
 // ---------- disegno della stanza (parte fissa) ----------
 
 let layers = {};
+const corridor = new Corridor({ xMin: -GEOM.outside + 14, xMax: -12, height: GEOM.height });
 
 function drawRoom() {
   svg.replaceChildren();
@@ -70,6 +72,13 @@ function drawRoom() {
   const hatch = el('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
   el('rect', { width: 8, height: 8, fill: '#e6d7bf' }, hatch);
   el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: '#c9b38f', 'stroke-width': 3 }, hatch);
+
+  // corridoio fuori dall'aula, con chi passa
+  const out = GEOM.outside;
+  el('rect', { class: 'corridor-floor', x: -out, y: 0, width: out, height: H }, svg);
+  el('rect', { class: 'corridor-wall', x: -out, y: 0, width: 4, height: H }, svg);
+  text('Corridoio', { class: 'label corridor', x: -out + 14, y: 300, transform: `rotate(-90 ${-out + 14} 300)` }, svg);
+  svg.appendChild(corridor.layer);
 
   el('rect', { class: 'wall', x: 0, y: 0, width: W, height: H, rx: 6 }, svg);
   el('rect', { class: 'floor', x: w, y: w, width: W - 2 * w, height: H - 2 * w }, svg);
@@ -92,7 +101,6 @@ function drawRoom() {
   el('line', { class: 'door-leaf', x1: 0, y1: dy0, x2: -dh, y2: dy0 }, svg);
   el('path', { class: 'door-swing', d: `M 0 ${dy0 + dh} A ${dh} ${dh} 0 0 1 ${-dh} ${dy0}` }, svg);
   text('Porta', { class: 'label', x: -32, y: dy0 + dh + 18 }, svg);
-  text('Corridoio', { class: 'label corridor', x: -35, y: 300, transform: 'rotate(-90 -35 300)' }, svg);
 
   // finestre sul muro destro
   for (const y of [70, 190, 300, 410]) el('rect', { class: 'window', x: W - w + 4, y, width: w - 8, height: 60 }, svg);
@@ -144,6 +152,15 @@ function drawObstacle(o, parent) {
       el('circle', { class: cls, cx, cy, r: 15 }, g);
       el('circle', { cx, cy, r: 10, fill: '#5a7449' }, g);
       break;
+    case 'sostegno': {
+      // sedia girata di lato: lo schienale è sul fianco, non dietro come per gli alunni
+      const sy = y + 30;
+      const back = o.facing === 'left' ? cx + 12 : cx - 17;
+      el('rect', { class: cls, x: cx - 13, y: sy - 13, width: 26, height: 26, rx: 5 }, g);
+      el('rect', { class: 'obstacle-sostegno-back', x: back, y: sy - 15, width: 5, height: 30, rx: 2 }, g);
+      text('Sostegno', { class: 'label', x: cx, y: y + GEOM.deskH + 34 }, g);
+      return;
+    }
     default:
       el('circle', { cx, cy, r: 16, fill: '#a0643a' }, g);
       for (let i = 0; i < 6; i++) {
@@ -160,6 +177,7 @@ function deskNode(d) {
   const g = el('g', { class: 'desk' + (d.group === null ? ' calm' : ''), 'data-id': d.id });
   const fill = d.group === null ? '#dcc19a' : GROUPS[d.group].fill;
   el('rect', { class: 'chair', x: 16, y: GEOM.deskH + 4, width: 28, height: 16, rx: 5 }, g);
+  el('rect', { class: 'chair-back', x: 15, y: GEOM.deskH + 17, width: 30, height: 4, rx: 2 }, g);
   el('rect', { class: 'top', x: 2, y: 0, width: GEOM.cellW - 4, height: GEOM.deskH, rx: 4, fill }, g);
   if (d.group !== null) text(GROUPS[d.group].symbol, { class: 'sym', x: GEOM.cellW / 2, y: 14 }, g);
   text(d.name, { class: 'name', x: GEOM.cellW / 2, y: d.group === null ? 25 : 32 }, g);
@@ -422,6 +440,8 @@ document.addEventListener('keydown', (e) => {
     undo();
   }
 });
+
+corridor.start();
 
 const params = new URLSearchParams(location.search);
 const startNum = Math.min(Math.max(parseInt(params.get('livello'), 10) || 1, 1), LEVELS.length);

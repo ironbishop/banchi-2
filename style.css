@@ -87,6 +87,19 @@ main { touch-action: none; }
 .obstacle-pilastro { fill: #9b958e; stroke: #6c665f; }
 .obstacle-armadio { fill: #8b5e34; stroke: #5d3d20; }
 .obstacle-cestino { fill: #7d9b6a; stroke: #4f6b40; }
+.obstacle-sostegno { fill: #2a9d8f; stroke: #1d6f65; }
+.obstacle-sostegno-back { fill: #1d6f65; }
+.desk .chair-back { fill: #4d4a47; }
+.corridor-floor { fill: #e6e2dc; }
+.corridor-wall { fill: #8a7f74; }
+.walker { pointer-events: none; }
+.walker .foot { fill: #3a3633; animation: step .5s ease-in-out infinite alternate; }
+.walker .foot.r { animation-delay: -.5s; }
+.walker .alien { animation: hover 1.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.walker .ball { animation: spin .6s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes step { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+@keyframes hover { from { transform: rotate(-8deg) scale(.95); } to { transform: rotate(8deg) scale(1.05); } }
+@keyframes spin { to { transform: rotate(360deg); } }
 .obstacle-pianta { fill: #3f8f4f; stroke: #2a6236; }
 
 .desk { cursor: grab; }
@@ -114,7 +127,7 @@ main { touch-action: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bubble { animation: none; }
+  .bubble, .walker * { animation: none !important; }
 }
 
 /* --- legenda e dialoghi --- */
