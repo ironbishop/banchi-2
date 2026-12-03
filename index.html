@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banchi 2 – Separa i chiacchieroni</title>
+  <meta name="description" content="Gioco: sposta i banchi della classe e separa i bambini che chiacchierano.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪑</text></svg>">
+</head>
+<body>
+  <header>
+    <h1>Banchi <span>2</span></h1>
+    <p class="subtitle">Sposta i banchi e separa i bambini che chiacchierano!</p>
+  </header>
+
+  <section class="hud" aria-label="Controlli">
+    <label class="level">
+      Livello
+      <select id="level-select"></select>
+    </label>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Mosse</span><span id="moves" class="stat-value">0</span></div>
+      <div class="stat"><span class="stat-label">Chiacchiere</span><span id="talks" class="stat-value">0</span></div>
+      <div class="stat"><span class="stat-label">Record</span><span id="best" class="stat-value">–</span></div>
+    </div>
+    <div class="buttons">
+      <button id="btn-undo" type="button" title="Annulla l'ultima mossa">Annulla</button>
+      <button id="btn-reset" type="button" title="Rimetti i banchi come all'inizio">Ricomincia</button>
+      <button id="btn-new" type="button" title="Genera una nuova classe">🎲 Nuova classe</button>
+      <button id="btn-help" type="button" title="Come si gioca">?</button>
+    </div>
+  </section>
+
+  <main>
+    <svg id="room" role="img" aria-label="Pianta della classe vista dall'alto"></svg>
+  </main>
+
+  <footer>
+    <div id="legend" class="legend"></div>
+  </footer>
+
+  <dialog id="help">
+    <h2>Come si gioca</h2>
+    <p>Sei la maestra di una quinta elementare. Alcuni bambini sono <b>chiacchieroni</b>: hanno il banco dello
+      <b>stesso colore</b> e lo stesso simbolo.</p>
+    <ul>
+      <li>Due bambini dello stesso colore chiacchierano se sono <b>nella stessa fila</b> e tra loro <b>non c'è un altro banco</b>. Uno spazio vuoto non basta!</li>
+      <li>Se sono su file diverse non chiacchierano.</li>
+      <li>Un pilastro o un armadio tra loro li separa.</li>
+      <li>I bambini con il banco color legno sono tranquilli: possono stare vicino a chiunque.</li>
+      <li><b>Trascina</b> un banco, col mouse o col dito, in una casella libera. Non puoi sovrapporlo ad altri banchi o agli ostacoli.</li>
+      <li>Nelle caselle a righe non si può sedere nessuno: da lì la LIM non si vede.</li>
+    </ul>
+    <p>Separa tutti i chiacchieroni con <b>meno mosse possibili</b>!</p>
+    <form method="dialog"><button>Ho capito</button></form>
+  </dialog>
+
+  <dialog id="win">
+    <h2>Classe sistemata! 🎉</h2>
+    <p id="win-text"></p>
+    <form method="dialog" class="win-buttons">
+      <button value="again" type="submit">Nuova classe, stesso livello</button>
+      <button value="next" type="submit" class="primary" id="btn-next">Livello successivo →</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
