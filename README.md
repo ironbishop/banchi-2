@@ -14,7 +14,7 @@ Un piccolo gioco per browser: sei la maestra di una quinta elementare e devi
 - Si trascina un banco (con il mouse o con il dito) in una casella libera. I banchi non volano:
   scivolano sul pavimento e si fermano contro gli altri banchi, le sedie, gli ostacoli, la cattedra e i muri.
 - Tra una fila e l'altra un banco con la sua sedia non passa: per cambiare fila serve il posto libero
-  proprio davanti o dietro. Davanti alla prima fila, a destra della cattedra, c'è spazio per spostarsi di lato.
+  proprio davanti o dietro. Davanti alla prima fila, a sinistra della cattedra, c'è spazio per spostarsi di lato.
 - I banchi non si ruotano e non vanno nelle caselle da cui la LIM non si vede (a righe).
 - Scopo: zero chiacchiere con il minor numero di mosse. L'obiettivo indicato è un numero di
   mosse che basta di sicuro.
@@ -22,6 +22,9 @@ Un piccolo gioco per browser: sei la maestra di una quinta elementare e devi
 Ci sono 8 livelli di difficoltà crescente. Ogni classe è generata partendo da una classe
 già sistemata e mescolandola con mosse lecite, quindi ha sempre una soluzione. L'indirizzo (`?livello=3&classe=12345`) identifica la classe,
 quindi si può condividere.
+
+La classe, la disposizione e i nomi dei bambini sono tutti inventati:
+nessun riferimento a persone, scuole o luoghi reali.
 
 ## Sviluppo
 

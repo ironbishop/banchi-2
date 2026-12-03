@@ -56,8 +56,8 @@ test('celle cieche: solo gli angoli della prima fila', () => {
 const at = (d) => ({ x: cellX(d.c), y: cellY(d.r) });
 const same = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
 
-test('la cattedra chiude la corsia davanti alle prime colonne', () => {
-  assert.deepEqual(FRONT_COLS, [3, 4, 5, 6, 7, 8, 9]);
+test('la cattedra (davanti a destra) chiude la corsia sulle ultime colonne', () => {
+  assert.deepEqual(FRONT_COLS, [0, 1, 2, 3, 4, 5, 6, 7]);
 });
 
 test('un banco circondato non può scivolare via', () => {

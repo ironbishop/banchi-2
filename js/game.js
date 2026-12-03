@@ -63,7 +63,7 @@ let layers = {};
 
 function drawRoom() {
   svg.replaceChildren();
-  svg.setAttribute('viewBox', `0 0 ${GEOM.width} ${GEOM.height}`);
+  svg.setAttribute('viewBox', `${-GEOM.outside} 0 ${GEOM.width + GEOM.outside} ${GEOM.height}`);
   const W = GEOM.width, H = GEOM.height, w = GEOM.wall;
 
   const defs = el('defs', {}, svg);
@@ -80,19 +80,23 @@ function drawRoom() {
   el('rect', { class: 'lim-screen', x: lim.x - lim.w / 2 + 6, y: 11, width: lim.w - 12, height: 10, rx: 2 }, svg);
   text('LIM', { class: 'label', x: lim.x, y: 40 }, svg);
 
-  // cattedra
-  el('rect', { class: 'cattedra', x: 70, y: 62, width: 130, height: 48, rx: 4 }, svg);
-  text('Cattedra', { class: 'label light', x: 135, y: 91 }, svg);
-  el('rect', { class: 'desk-chair', x: 120, y: 40, width: 30, height: 16, rx: 4, fill: '#6d6a66' }, svg);
+  // cattedra (con la sedia della maestra verso il muro), davanti a destra vicino alle finestre
+  const ct = GEOM.cattedra;
+  el('rect', { class: 'desk-chair', x: ct.x + ct.w / 2 - 15, y: ct.y, width: 30, height: 16, rx: 4, fill: '#6d6a66' }, svg);
+  el('rect', { class: 'cattedra', x: ct.x, y: ct.y + 22, width: ct.w, height: ct.h - 22, rx: 4 }, svg);
+  text('Cattedra', { class: 'label light', x: ct.x + ct.w / 2, y: ct.y + 51 }, svg);
 
-  // porta sul muro sinistro
-  el('rect', { class: 'door', x: 0, y: 55, width: w, height: 60 }, svg);
-  el('path', { class: 'door-swing', d: `M ${w} 55 A 60 60 0 0 1 ${w + 60} 115 L ${w} 115` }, svg);
-  text('Porta', { class: 'label', x: 50, y: 135 }, svg);
+  // porta sul muro sinistro: si apre verso il corridoio, fuori dall'aula
+  const dy0 = 55, dh = 60;
+  el('rect', { class: 'door', x: 0, y: dy0, width: w, height: dh }, svg);
+  el('line', { class: 'door-leaf', x1: 0, y1: dy0, x2: -dh, y2: dy0 }, svg);
+  el('path', { class: 'door-swing', d: `M 0 ${dy0 + dh} A ${dh} ${dh} 0 0 1 ${-dh} ${dy0}` }, svg);
+  text('Porta', { class: 'label', x: -32, y: dy0 + dh + 18 }, svg);
+  text('Corridoio', { class: 'label corridor', x: -35, y: 300, transform: 'rotate(-90 -35 300)' }, svg);
 
   // finestre sul muro destro
   for (const y of [70, 190, 300, 410]) el('rect', { class: 'window', x: W - w + 4, y, width: w - 8, height: 60 }, svg);
-  text('Finestre', { class: 'label', x: W - 48, y: 54 }, svg);
+  text('Finestre', { class: 'label', x: W - 48, y: 142 }, svg);
 
   // celle
   const cells = el('g', {}, svg);

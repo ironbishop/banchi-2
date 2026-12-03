@@ -16,7 +16,9 @@ export const GEOM = {
   rowPitch: 110, // distanza tra le file (banco + sedia + corridoio)
   lim: { x: 360, y: 30, w: 200 }, // LIM appesa al muro in alto
   limMaxAngle: 58, // oltre questo angolo (gradi) la LIM non si vede
-  cattedra: { x: 70, y: 40, w: 130, h: 70 }, // cattedra + sedia della maestra
+  // cattedra + sedia della maestra: davanti a destra, vicino alle finestre, fuori dalla vista della LIM
+  cattedra: { x: 570, y: 40, w: 120, h: 70 },
+  outside: 70, // spazio fuori dal muro sinistro, per il corridoio e la porta che si apre verso l'esterno
   inner: { x0: 20, y0: 20, x1: 700, y1: 480 }, // pavimento (dentro i muri)
 };
 
@@ -258,7 +260,7 @@ export function findSnap(level, desks, deskId, pos, maxDist = 75) {
 
 // ---------- modello a caselle equivalente (per generatore e test) ----------
 
-// Colonne della prima fila da cui un banco può uscire nella corsia davanti (la cattedra blocca le altre).
+// Colonne della prima fila da cui un banco può uscire nella corsia davanti (la cattedra chiude le altre).
 export const FRONT_COLS = LANES_X.map((x, c) => (isFree({ rects: [GEOM.cattedra] }, x, FRONT_Y) ? c : -1)).filter((c) => c >= 0);
 
 // Caselle libere in cui il banco può arrivare scivolando, con il percorso.
