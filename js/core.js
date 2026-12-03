@@ -1,19 +1,16 @@
-// Logica del gioco, senza DOM: regole, livelli, generazione casuale.
+// Logica del gioco, senza DOM: piante dell'aula, regole, fisica, livelli, generazione.
 // Viene usata sia dalla pagina sia dai test (node --test).
+//
+// Una pianta è fatta di POSTI (slot): ognuno ha un centro, un orientamento
+// (verso dove guarda il bambino) e appartiene a una LINEA di banchi affiancati.
+// Due bambini dello stesso colore chiacchierano se sono vicini sulla stessa linea.
 
-export const ROWS = 3;
-export const COLS = 10;
-
-// Geometria della pianta (unità SVG). Un banco occupa una cella.
 export const GEOM = {
   width: 720,
   height: 500,
   wall: 20, // spessore muri
-  originX: 60, // x della prima colonna
-  originY: 160, // y della prima fila
-  cellW: 60, // banchi affiancati: larghezza cella = larghezza banco
+  cellW: 60, // banchi affiancati: larghezza banco
   deskH: 40,
-  rowPitch: 110, // distanza tra le file (banco + sedia + corridoio)
   lim: { x: 360, y: 30, w: 200 }, // LIM appesa al muro in alto
   limMaxAngle: 58, // oltre questo angolo (gradi) la LIM non si vede
   // cattedra + sedia della maestra: davanti a destra, vicino alle finestre, fuori dalla vista della LIM
@@ -22,12 +19,13 @@ export const GEOM = {
   inner: { x0: 20, y0: 20, x1: 700, y1: 480 }, // pavimento (dentro i muri)
 };
 
-// Ingombro di un banco con la sua sedia, relativo all'angolo della cella.
-// Il corridoio tra le file (rowPitch - h = 50) è più stretto di un banco con sedia:
-// per cambiare fila serve la casella libera sopra o sotto.
-export const FOOT = { dx: 2, w: 56, h: 60 };
-// Corsia davanti alla prima fila, dove un banco può scivolare di lato.
-export const FRONT_Y = GEOM.originY - FOOT.h - 2;
+// Orientamento del posto = verso dove guarda il bambino. Il banco "su" ha la sedia sotto.
+export const ANGLE = { up: 0, right: 90, left: -90 };
+
+// Ingombro di banco + sedia, centrato sul posto. Girato di lato si scambiano i lati.
+export function footDims(orient) {
+  return orient === 'up' ? { w: 56, h: 60 } : { w: 60, h: 56 };
+}
 
 export const GROUPS = [
   { name: 'rossi', fill: '#e5484d', symbol: '★' },
@@ -46,17 +44,20 @@ export const OBSTACLE_TYPES = [
   { type: 'sostegno', label: 'Sedia di sostegno' },
 ];
 
-// groups: dimensione di ogni gruppo di chiacchieroni (stesso colore)
-// obstacles: ostacoli dentro le file; free: celle libere rimaste
+// layout: pianta dell'aula; groups: dimensione di ogni gruppo di chiacchieroni (stesso colore)
+// obstacles: ostacoli al posto di banchi; free: posti liberi rimasti
+// scramble/talk/minPar: quanto mescolare, quante chiacchiere all'inizio, mosse minime dell'obiettivo
 export const LEVELS = [
-  { title: 'Primo giorno', groups: [3], obstacles: 0, free: 8, scramble: 6, talk: 0.5, minPar: 2 },
-  { title: 'Lunedì mattina', groups: [3, 2], obstacles: 0, free: 7, scramble: 8, talk: 0.5, minPar: 2 },
-  { title: 'Dopo la ricreazione', groups: [3, 3], obstacles: 1, free: 6, scramble: 10, talk: 0.5, minPar: 3 },
-  { title: 'Giorno di pioggia', groups: [4, 3], obstacles: 1, free: 5, scramble: 12, talk: 0.55, minPar: 3 },
-  { title: 'Prima delle vacanze', groups: [3, 3, 2], obstacles: 2, free: 4, scramble: 14, talk: 0.55, minPar: 4 },
-  { title: 'Il giorno dopo la gita', groups: [4, 3, 3], obstacles: 2, free: 4, scramble: 16, talk: 0.6, minPar: 4 },
-  { title: 'Carnevale', groups: [4, 4, 3, 2], obstacles: 3, free: 3, scramble: 18, talk: 0.6, minPar: 5 },
-  { title: 'Ultimo giorno di scuola', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 20, talk: 0.6, minPar: 5 },
+  { title: 'Primo giorno', layout: 'ferro', groups: [3, 2], obstacles: 0, free: 3, scramble: 6, talk: 0.5, minPar: 2 },
+  { title: 'Assemblea di classe', layout: 'doppio', groups: [3, 3], obstacles: 0, free: 4, scramble: 8, talk: 0.5, minPar: 3 },
+  { title: 'Si torna in file', layout: 'file', groups: [3], obstacles: 0, free: 8, scramble: 6, talk: 0.5, minPar: 2 },
+  { title: 'Lunedì mattina', layout: 'file', groups: [3, 2], obstacles: 0, free: 7, scramble: 8, talk: 0.5, minPar: 2 },
+  { title: 'Dopo la ricreazione', layout: 'file', groups: [3, 3], obstacles: 1, free: 6, scramble: 10, talk: 0.5, minPar: 3 },
+  { title: 'Giorno di pioggia', layout: 'file', groups: [4, 3], obstacles: 1, free: 5, scramble: 12, talk: 0.55, minPar: 3 },
+  { title: 'Prima delle vacanze', layout: 'file', groups: [3, 3, 2], obstacles: 2, free: 4, scramble: 14, talk: 0.55, minPar: 4 },
+  { title: 'Il giorno dopo la gita', layout: 'file', groups: [4, 3, 3], obstacles: 2, free: 4, scramble: 16, talk: 0.6, minPar: 4 },
+  { title: 'Carnevale', layout: 'file', groups: [4, 4, 3, 2], obstacles: 3, free: 3, scramble: 18, talk: 0.6, minPar: 5 },
+  { title: 'Ultimo giorno di scuola', layout: 'file', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 20, talk: 0.6, minPar: 5 },
 ];
 
 const NAMES = [
@@ -93,51 +94,174 @@ export function randomSeed() {
   return Math.floor(Math.random() * 1e9);
 }
 
-// ---------- geometria ----------
+// ---------- piante dell'aula ----------
+//
+// Ogni pianta ha:
+//  slots   [{ id, cx, cy, orient }]
+//  lines   [[id...]] banchi affiancati, nell'ordine (chi è vicino può chiacchierare)
+//  edges   [[a, b]] passaggi: tra due posti (se entrambi liberi) o tra un posto e una zona aperta
+//  portals { 'posto|zona': [punti] } come scivola il banco dal posto fino al cuore (convesso) della zona
+//
+// Il modello a posti è verificato dai test contro la fisica continua (slide).
 
-export function cellX(c) {
-  return GEOM.originX + c * GEOM.cellW;
-}
-export function cellY(r) {
-  return GEOM.originY + r * GEOM.rowPitch;
+const LAYOUTS = {};
+
+function addLine(L, specs) {
+  const ids = [];
+  for (const s of specs) {
+    const id = L.slots.length;
+    L.slots.push({ id, ...s });
+    ids.push(id);
+  }
+  L.lines.push(ids);
+  return ids;
 }
 
-// Celle da cui la LIM si vede troppo di sbieco: lì non si può mettere un banco.
-export function blindCells() {
+function chain(L, ids) {
+  for (let i = 1; i < ids.length; i++) L.edges.push([ids[i - 1], ids[i]]);
+}
+
+function portal(L, slot, zone, pts) {
+  L.edges.push([slot, zone]);
+  L.portals[`${slot}|${zone}`] = pts;
+}
+
+// Tre file orizzontali da 10 banchi rivolti verso la LIM; davanti alla prima fila una corsia.
+const FRONT_CY = 128;
+function buildFile() {
+  const L = { name: 'file', slots: [], lines: [], edges: [], portals: {} };
+  const rows = [];
+  for (let r = 0; r < 3; r++) rows.push(addLine(L, Array.from({ length: 10 }, (_, c) => ({ cx: 90 + 60 * c, cy: 190 + 110 * r, orient: 'up' }))));
+  for (const row of rows) chain(L, row);
+  for (let r = 1; r < 3; r++) for (let c = 0; c < 10; c++) L.edges.push([rows[r - 1][c], rows[r][c]]);
+  // corsia davanti: solo dove la cattedra non la chiude
+  const ct = GEOM.cattedra;
+  for (const id of rows[0]) {
+    const { cx } = L.slots[id];
+    if (cx + 28 <= ct.x) portal(L, id, 'F', [{ x: cx, y: FRONT_CY }]);
+  }
+  return L;
+}
+
+// Ferro di cavallo aperto verso la LIM: i bambini guardano verso il centro, le sedie stanno fuori.
+// È una sola linea che gira negli angoli: lato sinistro (dall'alto), fondo, lato destro (dal basso).
+const ARM_CY = [140, 200, 260, 320, 380];
+const BOTTOM_CX = [140, 200, 260, 320, 380, 440, 500, 560];
+function outerU(L) {
+  const left = ARM_CY.map((cy) => ({ cx: 80, cy, orient: 'right' }));
+  const bottom = BOTTOM_CX.map((cx) => ({ cx, cy: 440, orient: 'up' }));
+  const right = ARM_CY.slice().reverse().map((cy) => ({ cx: 640, cy, orient: 'left' }));
+  const ids = addLine(L, [...left, ...bottom, ...right]);
+  chain(L, ids);
+  return { left: ids.slice(0, 5), bottom: ids.slice(5, 13), right: ids.slice(13).reverse() };
+}
+
+function buildFerro() {
+  const L = { name: 'ferro', slots: [], lines: [], edges: [], portals: {} };
+  const U = outerU(L);
+  // il centro della U (con lo spazio davanti) è una sola zona aperta 'C'
+  U.left.forEach((id, i) => portal(L, id, 'C', [{ x: 150, y: ARM_CY[i] }]));
+  U.bottom.forEach((id, i) => {
+    const cx = BOTTOM_CX[i];
+    portal(L, id, 'C', cx <= 530 ? [{ x: cx, y: 370 }] : [{ x: cx, y: 370 }, { x: 530, y: 370 }]);
+  });
+  U.right.forEach((id, i) => portal(L, id, 'C', [{ x: 570, y: ARM_CY[i] }, { x: 530, y: ARM_CY[i] }]));
+  return L;
+}
+
+// Doppio ferro di cavallo: dentro la U grande una U più piccola. Tra le due c'è solo lo spazio
+// delle sedie: un banco della U esterna passa solo dal posto libero della U interna che ha davanti,
+// oppure dalle due "tasche" negli angoli in fondo.
+const IN_ARM_CY = [140, 200, 260];
+const IN_BOTTOM_CX = [260, 320, 380, 440];
+function buildDoppio() {
+  const L = { name: 'doppio', slots: [], lines: [], edges: [], portals: {} };
+  const U = outerU(L);
+  const inLeft = IN_ARM_CY.map((cy) => ({ cx: 170, cy, orient: 'right' }));
+  const inBottom = IN_BOTTOM_CX.map((cx) => ({ cx, cy: 350, orient: 'up' }));
+  const inRight = IN_ARM_CY.slice().reverse().map((cy) => ({ cx: 550, cy, orient: 'left' }));
+  const ids = addLine(L, [...inLeft, ...inBottom, ...inRight]);
+  chain(L, ids);
+  const I = { left: ids.slice(0, 3), bottom: ids.slice(3, 7), right: ids.slice(7).reverse() };
+
+  // U esterna <-> U interna, posti allineati
+  IN_ARM_CY.forEach((_, i) => {
+    L.edges.push([U.left[i], I.left[i]]);
+    L.edges.push([U.right[i], I.right[i]]);
+  });
+  IN_BOTTOM_CX.forEach((cx, i) => L.edges.push([U.bottom[BOTTOM_CX.indexOf(cx)], I.bottom[i]]));
+
+  // centro della U interna + spazio davanti: zona 'C'
+  I.left.forEach((id, i) => portal(L, id, 'C', [{ x: 240, y: IN_ARM_CY[i] }]));
+  I.bottom.forEach((id, i) => portal(L, id, 'C', [{ x: IN_BOTTOM_CX[i], y: 280 }]));
+  I.right.forEach((id, i) => portal(L, id, 'C', [{ x: 480, y: IN_ARM_CY[i] }]));
+  portal(L, U.left[0], 'C', [{ x: 80, y: 70 }, { x: 230, y: 70 }]); // dal primo posto a sinistra si esce davanti
+
+  // tasca in fondo a sinistra 'P' e a destra 'Q'
+  portal(L, U.left[3], 'P', [{ x: 150, y: 320 }]);
+  portal(L, U.left[4], 'P', [{ x: 150, y: 380 }]);
+  portal(L, U.bottom[0], 'P', [{ x: 140, y: 370 }]);
+  portal(L, U.bottom[1], 'P', [{ x: 200, y: 370 }]);
+  portal(L, I.left[2], 'P', [{ x: 170, y: 330 }]);
+  portal(L, I.bottom[0], 'P', [{ x: 195, y: 350 }]);
+  portal(L, U.right[3], 'Q', [{ x: 570, y: 320 }]);
+  portal(L, U.right[4], 'Q', [{ x: 570, y: 380 }]);
+  portal(L, U.bottom[6], 'Q', [{ x: 500, y: 370 }]);
+  portal(L, U.bottom[7], 'Q', [{ x: 560, y: 370 }]);
+  portal(L, I.right[2], 'Q', [{ x: 550, y: 330 }]);
+  portal(L, I.bottom[3], 'Q', [{ x: 525, y: 350 }]);
+  return L;
+}
+
+export function getLayout(name) {
+  if (!LAYOUTS[name]) {
+    const L = name === 'ferro' ? buildFerro() : name === 'doppio' ? buildDoppio() : buildFile();
+    L.adj = new Map();
+    const link = (a, b) => {
+      if (!L.adj.has(a)) L.adj.set(a, []);
+      L.adj.get(a).push(b);
+    };
+    for (const [a, b] of L.edges) link(a, b), link(b, a);
+    const pts = Object.values(L.portals).flat();
+    L.lanesX = [...new Set([...L.slots.map((s) => s.cx), ...pts.map((p) => p.x)])];
+    L.lanesY = [...new Set([...L.slots.map((s) => s.cy), ...pts.map((p) => p.y)])];
+    LAYOUTS[name] = L;
+  }
+  return LAYOUTS[name];
+}
+
+// Posti rivolti verso la LIM ma troppo di sbieco: lì non si può mettere un banco.
+export function blindSlots(layout) {
   const out = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const dx = cellX(c) + GEOM.cellW / 2 - GEOM.lim.x;
-      const dy = cellY(r) + GEOM.deskH / 2 - GEOM.lim.y;
-      const angle = (Math.atan2(Math.abs(dx), dy) * 180) / Math.PI;
-      if (angle > GEOM.limMaxAngle) out.push({ r, c });
-    }
+  for (const s of layout.slots) {
+    if (s.orient !== 'up') continue;
+    const dx = s.cx - GEOM.lim.x;
+    const dy = s.cy - 10 - GEOM.lim.y;
+    if ((Math.atan2(Math.abs(dx), dy) * 180) / Math.PI > GEOM.limMaxAngle) out.push(s.id);
   }
   return out;
 }
 
 // ---------- regole ----------
 
-// Restituisce una griglia ROWS x COLS con null | {kind:'obstacle'|'blind'} | {kind:'desk', desk}
-export function buildGrid(level, desks) {
-  const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-  for (const b of level.blind) grid[b.r][b.c] = { kind: 'blind' };
-  for (const o of level.obstacles) grid[o.r][o.c] = { kind: 'obstacle', obstacle: o };
-  for (const d of desks) grid[d.r][d.c] = { kind: 'desk', desk: d };
-  return grid;
+function occupancy(level, desks) {
+  const occ = new Map();
+  for (const o of level.obstacles) occ.set(o.slot, { kind: 'obstacle', obstacle: o });
+  for (const d of desks) occ.set(d.slot, { kind: 'desk', desk: d });
+  return occ;
 }
 
-// Due bambini dello stesso colore chiacchierano se sono nella stessa fila
-// e tra loro non c'è un altro banco (le celle vuote non bastano).
-// Un ostacolo (pilastro, armadio...) li separa.
+// Due bambini dello stesso colore chiacchierano se sono sulla stessa linea e tra loro
+// non c'è un altro banco (i posti vuoti non bastano). Un ostacolo li separa.
 export function findTalkers(level, desks) {
-  const grid = buildGrid(level, desks);
+  const L = getLayout(level.layout);
+  const occ = occupancy(level, desks);
   const pairs = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (const line of L.lines) {
     let prev = null;
-    for (let c = 0; c < COLS; c++) {
-      const cell = grid[r][c];
-      if (!cell || cell.kind === 'blind') continue;
+    for (const id of line) {
+      const cell = occ.get(id);
+      if (!cell) continue;
       if (cell.kind === 'obstacle') {
         prev = null;
         continue;
@@ -150,11 +274,11 @@ export function findTalkers(level, desks) {
   return pairs;
 }
 
-export function canPlace(level, desks, deskId, r, c) {
-  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
-  const cell = buildGrid(level, desks)[r][c];
-  if (!cell) return true;
-  return cell.kind === 'desk' && cell.desk.id === deskId;
+export function canPlace(level, desks, deskId, slot) {
+  const L = getLayout(level.layout);
+  if (!L.slots[slot] || level.blind.includes(slot)) return false;
+  const cell = occupancy(level, desks).get(slot);
+  return !cell || (cell.kind === 'desk' && cell.desk.id === deskId);
 }
 
 // ---------- fisica: i banchi scivolano, non volano ----------
@@ -163,33 +287,40 @@ function overlap(a, b) {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-function footRect(x, y) {
-  return { x: x + FOOT.dx, y, w: FOOT.w, h: FOOT.h };
+function footRect(cx, cy, dims) {
+  return { x: cx - dims.w / 2, y: cy - dims.h / 2, w: dims.w, h: dims.h };
 }
 
-// Tutto ciò contro cui un banco può urtare (tranne sé stesso).
-export function buildWorld(level, desks, excludeId) {
+// Tutto ciò contro cui può urtare il banco deskId (che mantiene il suo orientamento mentre scivola).
+export function buildWorld(level, desks, deskId) {
+  const L = getLayout(level.layout);
   const rects = [GEOM.cattedra];
-  for (const o of level.obstacles) rects.push({ x: cellX(o.c), y: cellY(o.r), w: GEOM.cellW, h: FOOT.h });
-  for (const d of desks) if (d.id !== excludeId) rects.push(footRect(cellX(d.c), cellY(d.r)));
-  return { rects };
+  for (const o of level.obstacles) {
+    const s = L.slots[o.slot];
+    rects.push(footRect(s.cx, s.cy, footDims(s.orient)));
+  }
+  let dims = footDims('up');
+  for (const d of desks) {
+    const s = L.slots[d.slot];
+    if (d.id === deskId) dims = footDims(s.orient);
+    else rects.push(footRect(s.cx, s.cy, footDims(s.orient)));
+  }
+  return { rects, dims, lanesX: L.lanesX, lanesY: L.lanesY };
 }
 
 export function isFree(world, x, y) {
-  const f = footRect(x, y);
+  const f = footRect(x, y, world.dims);
   const b = GEOM.inner;
   if (f.x < b.x0 || f.y < b.y0 || f.x + f.w > b.x1 || f.y + f.h > b.y1) return false;
   return !world.rects.some((r) => overlap(f, r));
 }
 
 const STEP = 2;
-const LANES_X = Array.from({ length: COLS }, (_, c) => cellX(c));
-const LANES_Y = [FRONT_Y, ...Array.from({ length: ROWS }, (_, r) => cellY(r))];
 
 // Se il banco è bloccato, prova ad allinearlo al varco più vicino (aiuto alla mira).
 function nudge(world, x, y, axis, amount) {
   const cur = axis === 'x' ? x : y;
-  const lanes = axis === 'x' ? LANES_X : LANES_Y;
+  const lanes = axis === 'x' ? world.lanesX : world.lanesY;
   let best = null;
   for (const l of lanes) if (best === null || Math.abs(l - cur) < Math.abs(best - cur)) best = l;
   const d = best - cur;
@@ -200,10 +331,10 @@ function nudge(world, x, y, axis, amount) {
   return isFree(world, nx, ny) ? { x: nx, y: ny } : null;
 }
 
-// Fa scivolare il banco da pos verso target fermandosi agli ostacoli.
+// Fa scivolare il banco (centro in pos) verso target fermandosi agli ostacoli.
 export function slide(world, pos, target) {
   let { x, y } = pos;
-  for (let i = 0; i < 3000; i++) {
+  for (let i = 0; i < 4000; i++) {
     const dx = target.x - x;
     const dy = target.y - y;
     const len = Math.hypot(dx, dy);
@@ -241,77 +372,60 @@ export function slide(world, pos, target) {
   return { x, y };
 }
 
-// Casella in cui il banco "cade" se lo lasci in pos: la più vicina raggiungibile in scivolata.
+// Posto in cui il banco "cade" se lo lasci in pos: il più vicino raggiungibile in scivolata.
 export function findSnap(level, desks, deskId, pos, maxDist = 75) {
+  const L = getLayout(level.layout);
   const world = buildWorld(level, desks, deskId);
-  const cands = [];
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++) {
-      if (!canPlace(level, desks, deskId, r, c)) continue;
-      const dist = Math.hypot(cellX(c) - pos.x, cellY(r) - pos.y);
-      if (dist <= maxDist) cands.push({ r, c, dist });
-    }
-  cands.sort((a, b) => a.dist - b.dist);
-  for (const cand of cands) {
-    const t = { x: cellX(cand.c), y: cellY(cand.r) };
+  const cands = L.slots
+    .filter((s) => canPlace(level, desks, deskId, s.id))
+    .map((s) => ({ s, dist: Math.hypot(s.cx - pos.x, s.cy - pos.y) }))
+    .filter((c) => c.dist <= maxDist)
+    .sort((a, b) => a.dist - b.dist);
+  for (const { s } of cands) {
+    const t = { x: s.cx, y: s.cy };
     const end = slide(world, pos, t);
-    if (Math.abs(end.x - t.x) < 0.5 && Math.abs(end.y - t.y) < 0.5) return { r: cand.r, c: cand.c };
+    if (Math.abs(end.x - t.x) < 0.5 && Math.abs(end.y - t.y) < 0.5) return s.id;
   }
   return null;
 }
 
-// ---------- modello a caselle equivalente (per generatore e test) ----------
+// ---------- modello a posti (per generatore, evidenziazione e test) ----------
 
-// Colonne della prima fila da cui un banco può uscire nella corsia davanti (la cattedra chiude le altre).
-export const FRONT_COLS = LANES_X.map((x, c) => (isFree({ rects: [GEOM.cattedra] }, x, FRONT_Y) ? c : -1)).filter((c) => c >= 0);
-
-// Caselle libere in cui il banco può arrivare scivolando, con il percorso.
+// Posti liberi in cui il banco può arrivare scivolando, ognuno con il percorso da seguire.
 export function reachable(level, desks, deskId) {
-  const blocked = new Set(level.obstacles.map((o) => o.r * COLS + o.c));
-  const occupied = new Map(desks.filter((d) => d.id !== deskId).map((d) => [d.r * COLS + d.c, d]));
-  const blind = new Set(level.blind.map((b) => b.r * COLS + b.c));
+  const L = getLayout(level.layout);
+  const occ = occupancy(level, desks);
+  const blind = new Set(level.blind);
   const me = desks.find((d) => d.id === deskId);
-  const FRONT = -1;
-  const start = me.r * COLS + me.c;
-  const prev = new Map([[start, null]]);
-  const queue = [start];
-  const passable = (k) => !blocked.has(k) && !occupied.has(k);
+  const passable = (n) => typeof n === 'string' || !occ.has(n);
+  const prev = new Map([[me.slot, null]]);
+  const queue = [me.slot];
   while (queue.length) {
-    const k = queue.shift();
-    const next = [];
-    if (k === FRONT) for (const c of FRONT_COLS) next.push(c);
-    else {
-      const r = Math.floor(k / COLS), c = k % COLS;
-      if (c > 0) next.push(k - 1);
-      if (c < COLS - 1) next.push(k + 1);
-      if (r > 0) next.push(k - COLS);
-      if (r < ROWS - 1) next.push(k + COLS);
-      if (r === 0 && FRONT_COLS.includes(c)) next.push(FRONT);
-    }
-    for (const n of next) {
-      if (prev.has(n) || (n !== FRONT && !passable(n))) continue;
-      prev.set(n, k);
-      queue.push(n);
+    const n = queue.shift();
+    for (const m of L.adj.get(n) || []) {
+      if (prev.has(m) || !passable(m)) continue;
+      prev.set(m, n);
+      queue.push(m);
     }
   }
   const out = [];
-  for (const k of prev.keys()) {
-    if (k === FRONT || k === start || blind.has(k)) continue;
+  for (const n of prev.keys()) {
+    if (typeof n === 'string' || n === me.slot || blind.has(n)) continue;
     const path = [];
-    for (let p = k; p !== null; p = prev.get(p)) path.unshift(p);
-    out.push({ r: Math.floor(k / COLS), c: k % COLS, path: pathPoints(path) });
+    for (let p = n; p !== null; p = prev.get(p)) path.unshift(p);
+    out.push({ slot: n, path: pathPoints(L, path) });
   }
   return out;
 }
 
-// Trasforma un percorso di caselle in punti (coordinate SVG) da seguire scivolando.
-function pathPoints(keys) {
+// Trasforma un percorso di posti/zone in punti da seguire scivolando (centri dei banchi).
+function pathPoints(L, nodes) {
   const pts = [];
-  keys.forEach((k, i) => {
-    if (k === -1) {
-      const a = keys[i - 1] % COLS, b = keys[i + 1] % COLS;
-      pts.push({ x: cellX(a), y: FRONT_Y }, { x: cellX(b), y: FRONT_Y });
-    } else pts.push({ x: cellX(k % COLS), y: cellY(Math.floor(k / COLS)) });
+  nodes.forEach((n, i) => {
+    if (typeof n === 'string') {
+      pts.push(...L.portals[`${nodes[i - 1]}|${n}`]);
+      pts.push(...L.portals[`${nodes[i + 1]}|${n}`].slice().reverse());
+    } else pts.push({ x: L.slots[n].cx, y: L.slots[n].cy });
   });
   return pts;
 }
@@ -323,46 +437,26 @@ export function levelParams(levelNum) {
   return LEVELS[i];
 }
 
-function availableCells(blind, obstacles) {
-  const taken = new Set([...blind, ...obstacles].map((x) => x.r * COLS + x.c));
-  const out = [];
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++) if (!taken.has(r * COLS + c)) out.push({ r, c });
-  return out;
-}
-
-// Sequenze di celle occupate in cui i vicini "si parlano" (file spezzate dagli ostacoli).
-function sequences(occupied, obstacles) {
-  const obst = new Set(obstacles.map((o) => o.r * COLS + o.c));
-  const occ = new Set(occupied.map((x) => x.r * COLS + x.c));
-  const seqs = [];
-  for (let r = 0; r < ROWS; r++) {
-    let cur = [];
-    for (let c = 0; c < COLS; c++) {
-      if (obst.has(r * COLS + c)) {
-        if (cur.length) seqs.push(cur);
-        cur = [];
-      } else if (occ.has(r * COLS + c)) cur.push({ r, c });
-    }
-    if (cur.length) seqs.push(cur);
-  }
-  return seqs;
-}
-
-// Cerca una disposizione valida (nessuna chiacchiera). Serve a garantire che il livello sia risolvibile.
-export function solveArrangement(rng, avail, obstacles, counts, calm, tries = 400) {
+// Cerca una disposizione senza chiacchiere: serve a garantire che il livello sia risolvibile.
+export function solveArrangement(rng, layout, avail, obstacles, counts, calm, tries = 400) {
   const n = counts.reduce((a, b) => a + b, 0) + calm;
   if (n > avail.length) return null;
+  const obst = new Set(obstacles.map((o) => o.slot));
   for (let t = 0; t < tries; t++) {
-    const occupied = shuffle(avail.slice(), rng).slice(0, n);
+    const occupied = new Set(shuffle(avail.slice(), rng).slice(0, n));
     const left = counts.slice();
     let calmLeft = calm;
     const placement = [];
     let ok = true;
-    for (const seq of sequences(occupied, obstacles)) {
+    for (const line of layout.lines) {
       let prev = null;
-      for (const cell of seq) {
-        // Peso: i gruppi con più bambini rimasti vanno piazzati prima.
+      for (const id of line) {
+        if (obst.has(id)) {
+          prev = null;
+          continue;
+        }
+        if (!occupied.has(id)) continue;
+        // peso: i gruppi con più bambini rimasti vanno piazzati prima
         const options = [];
         left.forEach((k, g) => {
           if (k > 0 && g !== prev) options.push({ g, w: k * k });
@@ -383,7 +477,7 @@ export function solveArrangement(rng, avail, obstacles, counts, calm, tries = 40
         }
         if (pick.g === null) calmLeft--;
         else left[pick.g]--;
-        placement.push({ ...cell, group: pick.g });
+        placement.push({ slot: id, group: pick.g });
         prev = pick.g;
       }
       if (!ok) break;
@@ -405,13 +499,11 @@ function scramble(rng, level, desks, steps, minTalk) {
     for (const d of desks) {
       if (last && last.id === d.id) continue; // due mosse dello stesso banco = una sola
       for (const t of reachable(level, desks, d.id)) {
-        const from = { r: d.r, c: d.c };
-        d.r = t.r;
-        d.c = t.c;
+        const from = d.slot;
+        d.slot = t.slot;
         const after = findTalkers(level, desks).length;
-        d.r = from.r;
-        d.c = from.c;
-        options.push({ id: d.id, from, to: { r: t.r, c: t.c }, gain: after - talk });
+        d.slot = from;
+        options.push({ id: d.id, from, to: t.slot, gain: after - talk });
       }
     }
     if (!options.length) break;
@@ -421,9 +513,7 @@ function scramble(rng, level, desks, steps, minTalk) {
       const top = options.filter((o) => o.gain === best);
       pick = top[Math.floor(rng() * top.length)];
     } else pick = options[Math.floor(rng() * options.length)];
-    const d = desks.find((x) => x.id === pick.id);
-    d.r = pick.to.r;
-    d.c = pick.to.c;
+    desks.find((x) => x.id === pick.id).slot = pick.to;
     talk += pick.gain;
     moves.push(pick);
   }
@@ -431,9 +521,10 @@ function scramble(rng, level, desks, steps, minTalk) {
 }
 
 function stateKey(desks) {
-  const cells = Array(ROWS * COLS).fill('.');
-  for (const d of desks) cells[d.r * COLS + d.c] = d.group === null ? 'o' : String(d.group);
-  return cells.join('');
+  return desks
+    .map((d) => `${d.slot}:${d.group === null ? 'o' : d.group}`)
+    .sort()
+    .join(',');
 }
 
 // Cerca una soluzione corta (ricerca a fascio, livello per livello): la prima trovata
@@ -448,11 +539,11 @@ export function solveBeam(level, desks, maxDepth = 14, width = 60) {
     for (const node of beam) {
       for (const d of node.desks) {
         for (const t of reachable(level, node.desks, d.id)) {
-          const nd = node.desks.map((x) => (x.id === d.id ? { ...x, r: t.r, c: t.c } : x));
+          const nd = node.desks.map((x) => (x.id === d.id ? { ...x, slot: t.slot } : x));
           const key = stateKey(nd);
           if (seen.has(key)) continue;
           seen.add(key);
-          const moves = [...node.moves, { id: d.id, from: { r: d.r, c: d.c }, to: { r: t.r, c: t.c } }];
+          const moves = [...node.moves, { id: d.id, from: d.slot, to: t.slot }];
           const h = findTalkers(level, nd).length;
           if (h === 0) return moves;
           next.push({ desks: nd, moves, h });
@@ -468,27 +559,28 @@ export function solveBeam(level, desks, maxDepth = 14, width = 60) {
 
 export function generateLevel(levelNum, seed) {
   const p = levelParams(levelNum);
+  const L = getLayout(p.layout);
   const rng = mulberry32(seed);
-  const blind = blindCells();
+  const blind = blindSlots(L);
+  const open = L.slots.map((s) => s.id).filter((id) => !blind.includes(id));
   let hardest = null;
   let tries = 0;
   for (let attempt = 0; attempt < 400; attempt++) {
-    const candidates = shuffle(availableCells(blind, []), rng);
     const obstacles = [];
-    for (const x of candidates.slice(0, p.obstacles)) {
+    for (const slot of shuffle(open.slice(), rng).slice(0, p.obstacles)) {
       const used = obstacles.some((o) => o.type === 'sostegno');
       const pool = OBSTACLE_TYPES.filter((t) => !(used && t.type === 'sostegno'));
       const type = pool[Math.floor(rng() * pool.length)].type;
-      obstacles.push(type === 'sostegno' ? { ...x, type, facing: rng() < 0.5 ? 'left' : 'right' } : { ...x, type });
+      obstacles.push(type === 'sostegno' ? { slot, type, facing: rng() < 0.5 ? 'left' : 'right' } : { slot, type });
     }
-    const avail = availableCells(blind, obstacles);
+    const avail = open.filter((id) => !obstacles.some((o) => o.slot === id));
     const n = avail.length - p.free;
     const counts = p.groups.slice();
     const calm = n - counts.reduce((a, b) => a + b, 0);
     if (calm < 0) continue;
-    const level = { num: levelNum, seed, title: p.title, blind, obstacles };
+    const level = { num: levelNum, seed, title: p.title, layout: p.layout, blind, obstacles };
 
-    const solution = solveArrangement(rng, avail, obstacles, counts, calm);
+    const solution = solveArrangement(rng, L, avail, obstacles, counts, calm);
     if (!solution) continue;
 
     const names = shuffle(NAMES.slice(), rng);

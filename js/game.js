@@ -1,6 +1,6 @@
 import {
-  ROWS, COLS, GEOM, GROUPS, LEVELS, OBSTACLE_TYPES,
-  cellX, cellY, findTalkers, generateLevel, randomSeed,
+  GEOM, GROUPS, LEVELS, OBSTACLE_TYPES, ANGLE,
+  getLayout, findTalkers, generateLevel, randomSeed,
   buildWorld, slide, findSnap, reachable,
 } from './core.js';
 import { Corridor } from './corridor.js';
@@ -10,12 +10,15 @@ const $ = (id) => document.getElementById(id);
 const svg = $('room');
 
 const state = {
-  level: null, // { num, seed, title, blind, obstacles }
+  level: null, // { num, seed, title, layout, blind, obstacles, par }
   start: [], // banchi all'inizio (per "Ricomincia")
-  desks: [],
-  history: [], // { id, from: {r,c}, to: {r,c} }
+  desks: [], // { id, name, group, slot }
+  history: [], // { id, from, to } (posti)
   won: false,
 };
+
+const layout = () => getLayout(state.level.layout);
+const slotOf = (id) => layout().slots[id];
 
 // ---------- utilità SVG ----------
 
@@ -43,6 +46,15 @@ function svgPoint(evt) {
   pt.y = evt.clientY;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 }
+
+// Gruppo con l'origine al centro del posto, ruotato come il posto.
+// Dentro, il banco si disegna "dritto" con l'angolo in alto a sinistra in (-30, -30).
+function slotFrame(s, parent, cls) {
+  return el('g', { class: cls || '', transform: `translate(${s.cx} ${s.cy}) rotate(${ANGLE[s.orient]})` }, parent);
+}
+
+// Verso dove guarda il bambino seduto nel posto.
+const FRONT = { up: { x: 0, y: -1 }, right: { x: 1, y: 0 }, left: { x: -1, y: 0 } };
 
 // ---------- salvataggi ----------
 
@@ -104,19 +116,15 @@ function drawRoom() {
 
   // finestre sul muro destro
   for (const y of [70, 190, 300, 410]) el('rect', { class: 'window', x: W - w + 4, y, width: w - 8, height: 60 }, svg);
-  text('Finestre', { class: 'label', x: W - 48, y: 142 }, svg);
+  text('Finestre', { class: 'label light', x: W - 7, y: 160, transform: `rotate(90 ${W - 7} 160)` }, svg);
 
-  // celle
+  // posti
   const cells = el('g', {}, svg);
-  const blind = new Set(state.level.blind.map((b) => b.r * COLS + b.c));
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const attrs = { x: cellX(c) + 1, y: cellY(r) + 1, width: GEOM.cellW - 2, height: GEOM.deskH - 2, rx: 4 };
-      if (blind.has(r * COLS + c)) {
-        const b = el('rect', { ...attrs, class: 'blind' }, cells);
-        title('Da qui non si vede la LIM', b);
-      } else el('rect', { ...attrs, class: 'cell' }, cells);
-    }
+  const blind = new Set(state.level.blind);
+  for (const s of layout().slots) {
+    const f = slotFrame(s, cells);
+    const r = el('rect', { x: -29, y: -29, width: 58, height: 38, rx: 4, class: blind.has(s.id) ? 'blind' : 'cell' }, f);
+    if (blind.has(s.id)) title('Da qui non si vede la LIM', r);
   }
 
   // ostacoli
@@ -134,57 +142,80 @@ function drawRoom() {
 }
 
 function drawObstacle(o, parent) {
-  const x = cellX(o.c), y = cellY(o.r);
-  const cx = x + GEOM.cellW / 2, cy = y + GEOM.deskH / 2;
-  const g = el('g', {}, parent);
+  const s = slotOf(o.slot);
   const label = OBSTACLE_TYPES.find((t) => t.type === o.type)?.label ?? 'Ostacolo';
+  const g = el('g', {}, parent);
   title(label, g);
+  const f = slotFrame(s, g);
   const cls = `obstacle-${o.type}`;
+  // coordinate locali: (0, -10) è il centro del banco, (0, 0) il centro del posto
   switch (o.type) {
     case 'pilastro':
-      el('rect', { class: cls, x: cx - 24, y: cy - 24, width: 48, height: 48 }, g);
+      el('rect', { class: cls, x: -24, y: -34, width: 48, height: 48 }, f);
       break;
     case 'armadio':
-      el('rect', { class: cls, x: x + 2, y: y - 4, width: GEOM.cellW - 4, height: GEOM.deskH + 8, rx: 2 }, g);
-      el('line', { x1: cx, y1: y - 2, x2: cx, y2: y + GEOM.deskH + 2, stroke: '#5d3d20' }, g);
+      el('rect', { class: cls, x: -28, y: -34, width: 56, height: 48, rx: 2 }, f);
+      el('line', { x1: 0, y1: -32, x2: 0, y2: 12, stroke: '#5d3d20' }, f);
       break;
     case 'cestino':
-      el('circle', { class: cls, cx, cy, r: 15 }, g);
-      el('circle', { cx, cy, r: 10, fill: '#5a7449' }, g);
+      el('circle', { class: cls, cx: 0, cy: -10, r: 15 }, f);
+      el('circle', { cx: 0, cy: -10, r: 10, fill: '#5a7449' }, f);
       break;
     case 'sostegno': {
       // sedia girata di lato: lo schienale è sul fianco, non dietro come per gli alunni
-      const sy = y + 30;
-      const back = o.facing === 'left' ? cx + 12 : cx - 17;
-      el('rect', { class: cls, x: cx - 13, y: sy - 13, width: 26, height: 26, rx: 5 }, g);
-      el('rect', { class: 'obstacle-sostegno-back', x: back, y: sy - 15, width: 5, height: 30, rx: 2 }, g);
-      text('Sostegno', { class: 'label', x: cx, y: y + GEOM.deskH + 34 }, g);
-      return;
+      const back = o.facing === 'left' ? 12 : -17;
+      el('rect', { class: cls, x: -13, y: -13, width: 26, height: 26, rx: 5 }, f);
+      el('rect', { class: 'obstacle-sostegno-back', x: back, y: -15, width: 5, height: 30, rx: 2 }, f);
+      break;
     }
     default:
-      el('circle', { cx, cy, r: 16, fill: '#a0643a' }, g);
+      el('circle', { cx: 0, cy: -10, r: 16, fill: '#a0643a' }, f);
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
-        el('ellipse', { class: cls, cx: cx + Math.cos(a) * 12, cy: cy + Math.sin(a) * 12, rx: 10, ry: 6, transform: `rotate(${(a * 180) / Math.PI} ${cx + Math.cos(a) * 12} ${cy + Math.sin(a) * 12})` }, g);
+        const ex = Math.cos(a) * 12, ey = -10 + Math.sin(a) * 12;
+        el('ellipse', { class: cls, cx: ex, cy: ey, rx: 10, ry: 6, transform: `rotate(${(a * 180) / Math.PI} ${ex} ${ey})` }, f);
       }
   }
-  text(label, { class: 'label', x: cx, y: y + GEOM.deskH + 22 }, g);
+  if (s.orient === 'up') text(o.type === 'sostegno' ? 'Sostegno' : label, { class: 'label', x: s.cx, y: s.cy + 44 }, g);
 }
 
 // ---------- banchi ----------
 
 function deskNode(d) {
+  const s = slotOf(d.slot);
   const g = el('g', { class: 'desk' + (d.group === null ? ' calm' : ''), 'data-id': d.id });
+  const rot = el('g', { class: 'rot' }, g);
+  const body = el('g', { transform: 'translate(-30 -30)' }, rot);
   const fill = d.group === null ? '#dcc19a' : GROUPS[d.group].fill;
-  el('rect', { class: 'chair', x: 16, y: GEOM.deskH + 4, width: 28, height: 16, rx: 5 }, g);
-  el('rect', { class: 'chair-back', x: 15, y: GEOM.deskH + 17, width: 30, height: 4, rx: 2 }, g);
-  el('rect', { class: 'top', x: 2, y: 0, width: GEOM.cellW - 4, height: GEOM.deskH, rx: 4, fill }, g);
-  if (d.group !== null) text(GROUPS[d.group].symbol, { class: 'sym', x: GEOM.cellW / 2, y: 14 }, g);
-  text(d.name, { class: 'name', x: GEOM.cellW / 2, y: d.group === null ? 25 : 32 }, g);
+  el('rect', { class: 'chair', x: 16, y: GEOM.deskH + 4, width: 28, height: 16, rx: 5 }, body);
+  el('rect', { class: 'chair-back', x: 15, y: GEOM.deskH + 17, width: 30, height: 4, rx: 2 }, body);
+  el('rect', { class: 'top', x: 2, y: 0, width: GEOM.cellW - 4, height: GEOM.deskH, rx: 4, fill }, body);
+  // scritte sempre dritte, sopra il piano del banco
+  const labels = el('g', { class: 'labels' }, g);
+  if (d.group !== null) text(GROUPS[d.group].symbol, { class: 'sym' }, labels);
+  text(d.name, { class: 'name' }, labels);
   title(d.group === null ? `${d.name} (tranquillo)` : `${d.name} (gruppo ${GROUPS[d.group].name})`, g);
-  g.setAttribute('transform', `translate(${cellX(d.c)} ${cellY(d.r)})`);
+  placeNode(g, { x: s.cx, y: s.cy }, ANGLE[s.orient]);
   g.addEventListener('pointerdown', (e) => startDrag(e, d, g));
   return g;
+}
+
+// Sposta e ruota il banco; le scritte restano orizzontali sul piano del banco.
+function placeNode(g, pos, angle) {
+  g.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
+  g.querySelector('.rot').setAttribute('transform', `rotate(${angle})`);
+  const a = (angle * Math.PI) / 180;
+  const ox = 10 * Math.sin(a), oy = -10 * Math.cos(a); // centro del piano del banco
+  const side = Math.abs(Math.sin(a)) > 0.5;
+  const sym = g.querySelector('.sym');
+  const name = g.querySelector('.name');
+  if (sym) {
+    sym.setAttribute('x', ox);
+    sym.setAttribute('y', oy + (side ? -9 : -6));
+  }
+  name.setAttribute('x', ox);
+  name.setAttribute('y', oy + (sym ? (side ? 9 : 12) : 4));
+  name.classList.toggle('side', side);
 }
 
 function render() {
@@ -203,14 +234,20 @@ function render() {
   }
   const byId = new Map(state.desks.map((d) => [d.id, d]));
   for (const [a, b] of talkers) {
-    const da = byId.get(a), db = byId.get(b);
-    const y = cellY(da.r) - 4;
-    const xa = cellX(da.c) + GEOM.cellW / 2, xb = cellX(db.c) + GEOM.cellW / 2;
-    el('path', { class: 'talk-line', d: `M ${xa} ${y} Q ${(xa + xb) / 2} ${y - 22} ${xb} ${y}` }, layers.lines);
-    const mx = (xa + xb) / 2;
+    const sa = slotOf(byId.get(a).slot), sb = slotOf(byId.get(b).slot);
+    const fa = FRONT[sa.orient], fb = FRONT[sb.orient];
+    const pa = { x: sa.cx + fa.x * 34, y: sa.cy + fa.y * 34 };
+    const pb = { x: sb.cx + fb.x * 34, y: sb.cy + fb.y * 34 };
+    let fx = fa.x + fb.x, fy = fa.y + fb.y;
+    const fl = Math.hypot(fx, fy) || 1;
+    fx /= fl;
+    fy /= fl;
+    const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+    el('path', { class: 'talk-line', d: `M ${pa.x} ${pa.y} Q ${mx + fx * 22} ${my + fy * 22} ${pb.x} ${pb.y}` }, layers.lines);
+    const bx = mx + fx * 26, by = my + fy * 26;
     const bubble = el('g', { class: 'bubble' }, layers.bubbles);
-    el('rect', { x: mx - 22, y: y - 34, width: 44, height: 18, rx: 9 }, bubble);
-    text('bla bla', { x: mx, y: y - 21 }, bubble);
+    el('rect', { x: bx - 22, y: by - 9, width: 44, height: 18, rx: 9 }, bubble);
+    text('bla bla', { x: bx, y: by + 4 }, bubble);
   }
   updateHud(talkers.length);
 }
@@ -246,59 +283,53 @@ function drawLegend() {
 let drag = null;
 let animating = false;
 
-function placeNode(g, pos) {
-  g.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
-}
-
-// Anima il banco lungo una serie di punti (già liberi), poi chiama done.
-function animate(g, points, done) {
+// Anima il banco lungo una serie di punti (già liberi), ruotandolo da a0 ad a1, poi chiama done.
+function animate(g, points, a0, a1, done) {
   animating = true;
   const speed = 1.4; // unità SVG al millisecondo
-  let i = 0;
-  let from = points[0];
-  let t0 = performance.now();
+  const lens = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  const total = lens.reduce((a, b) => a + b, 0) || 1;
+  const t0 = performance.now();
   function frame(now) {
-    while (i < points.length - 1) {
-      const to = points[i + 1];
-      const len = Math.hypot(to.x - from.x, to.y - from.y);
-      const k = len ? ((now - t0) * speed) / len : 1;
-      if (k < 1) {
-        placeNode(g, { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k });
-        requestAnimationFrame(frame);
-        return;
-      }
-      t0 += len / speed;
-      from = to;
-      i++;
+    let dist = Math.min((now - t0) * speed, total);
+    const k = dist / total;
+    let i = 0;
+    while (i < lens.length - 1 && dist > lens[i]) dist -= lens[i++];
+    const from = points[i], to = points[i + 1] || from;
+    const f = lens[i] ? Math.min(dist / lens[i], 1) : 1;
+    placeNode(g, { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f }, a0 + (a1 - a0) * k);
+    if (k < 1) requestAnimationFrame(frame);
+    else {
+      animating = false;
+      done();
     }
-    placeNode(g, points[points.length - 1]);
-    animating = false;
-    done();
   }
   requestAnimationFrame(frame);
 }
 
-function cellRect(r, c, cls, parent) {
-  return el('rect', { class: cls, x: cellX(c) + 1, y: cellY(r) + 1, width: GEOM.cellW - 2, height: GEOM.deskH - 2, rx: 4 }, parent);
+function slotRect(slot, cls, parent) {
+  const f = slotFrame(slotOf(slot), parent);
+  return el('rect', { class: cls, x: -29, y: -29, width: 58, height: 38, rx: 4 }, f);
 }
 
 function startDrag(e, d, g) {
   if (state.won || drag || animating) return;
   e.preventDefault();
   const p = svgPoint(e);
-  const home = { x: cellX(d.c), y: cellY(d.r) };
+  const s = slotOf(d.slot);
+  const home = { x: s.cx, y: s.cy };
   drag = {
     d, g, pointerId: e.pointerId,
     dx: p.x - home.x, dy: p.y - home.y,
     pos: home, trail: [home],
     world: buildWorld(state.level, state.desks, d.id),
-    snap: { r: d.r, c: d.c },
+    snap: d.slot,
   };
   g.classList.add('dragging');
   layers.drag.appendChild(g); // sopra a tutto
   // mostra dove può arrivare scivolando
   layers.reach.replaceChildren();
-  for (const t of reachable(state.level, state.desks, d.id)) cellRect(t.r, t.c, 'reach', layers.reach);
+  for (const t of reachable(state.level, state.desks, d.id)) slotRect(t.slot, 'reach', layers.reach);
   window.addEventListener('pointermove', onDragMove);
   window.addEventListener('pointerup', onDragEnd);
   window.addEventListener('pointercancel', onDragEnd);
@@ -309,13 +340,13 @@ function onDragMove(e) {
   const p = svgPoint(e);
   const want = { x: p.x - drag.dx, y: p.y - drag.dy };
   drag.pos = slide(drag.world, drag.pos, want);
-  placeNode(drag.g, drag.pos);
+  placeNode(drag.g, drag.pos, ANGLE[slotOf(drag.d.slot).orient]);
   const last = drag.trail[drag.trail.length - 1];
   if (Math.hypot(drag.pos.x - last.x, drag.pos.y - last.y) > 3) drag.trail.push(drag.pos);
 
   drag.snap = findSnap(state.level, state.desks, drag.d.id, drag.pos);
   layers.target.replaceChildren();
-  if (drag.snap) cellRect(drag.snap.r, drag.snap.c, 'target ok', layers.target);
+  if (drag.snap !== null) slotRect(drag.snap, 'target ok', layers.target);
 }
 
 function onDragEnd(e) {
@@ -327,19 +358,21 @@ function onDragEnd(e) {
   drag = null;
   layers.target.replaceChildren();
   layers.reach.replaceChildren();
-  if (snap) {
-    animate(g, [pos, { x: cellX(snap.c), y: cellY(snap.r) }], () => {
-      if (snap.r !== d.r || snap.c !== d.c) {
-        state.history.push({ id: d.id, from: { r: d.r, c: d.c }, to: snap });
-        d.r = snap.r;
-        d.c = snap.c;
+  const a0 = ANGLE[slotOf(d.slot).orient];
+  if (snap !== null) {
+    const t = slotOf(snap);
+    // entrando in un posto girato, il banco si gira da solo
+    animate(g, [pos, { x: t.cx, y: t.cy }], a0, ANGLE[t.orient], () => {
+      if (snap !== d.slot) {
+        state.history.push({ id: d.id, from: d.slot, to: snap });
+        d.slot = snap;
       }
       render();
       checkWin();
     });
   } else {
     // nessun posto libero qui: il banco torna indietro per la stessa strada
-    animate(g, [pos, ...trail.slice().reverse()], render);
+    animate(g, [pos, ...trail.slice().reverse()], a0, a0, render);
   }
 }
 
@@ -358,7 +391,7 @@ function checkWin() {
   $('win-text').textContent =
     `Hai separato tutti i chiacchieroni in ${moves} ${moves === 1 ? 'mossa' : 'mosse'}` +
     (moves < state.level.par ? `, meglio dell'obiettivo (${state.level.par})! ⭐` :
-      moves === state.level.par ? ', proprio come l\'obiettivo! ⭐' : ` (obiettivo: ${state.level.par}).`) +
+      moves === state.level.par ? ", proprio come l'obiettivo! ⭐" : ` (obiettivo: ${state.level.par}).`) +
     (record && prev ? ' Nuovo record per questa classe!' : '');
   $('btn-next').hidden = state.level.num >= LEVELS.length;
   setTimeout(() => $('win').showModal(), 450);
@@ -399,17 +432,17 @@ function undo() {
   const m = state.history[state.history.length - 1];
   if (!m) return;
   const d = state.desks.find((x) => x.id === m.id);
-  const way = reachable(state.level, state.desks, d.id).find((t) => t.r === m.from.r && t.c === m.from.c);
+  const way = reachable(state.level, state.desks, d.id).find((t) => t.slot === m.from);
   state.history.pop();
   const g = layers.desks.querySelector(`[data-id="${d.id}"]`);
   const finish = () => {
-    d.r = m.from.r;
-    d.c = m.from.c;
+    d.slot = m.from;
     render();
   };
   if (way && g) {
+    const s = slotOf(d.slot);
     layers.drag.appendChild(g);
-    animate(g, [{ x: cellX(d.c), y: cellY(d.r) }, ...way.path], finish);
+    animate(g, [{ x: s.cx, y: s.cy }, ...way.path], ANGLE[s.orient], ANGLE[slotOf(m.from).orient], finish);
   } else finish();
 }
 

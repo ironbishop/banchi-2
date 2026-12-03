@@ -5,7 +5,8 @@ Un piccolo gioco per browser: sei la maestra di una quinta elementare e devi
 
 ## Regole
 
-- La classe è vista dall'alto: tre file di banchi rivolte verso la LIM.
+- La classe è vista dall'alto. Nei primi due livelli i banchi sono a ferro di cavallo
+  (singolo e doppio), poi in tre file rivolte verso la LIM.
 - I banchi dello **stesso colore** (e simbolo) sono di bambini vivaci.
   Due di loro chiacchierano se sono **nella stessa fila** e tra loro **non c'è un altro banco**:
   una casella vuota non basta. Su file diverse non chiacchierano.
@@ -16,11 +17,13 @@ Un piccolo gioco per browser: sei la maestra di una quinta elementare e devi
   scivolano sul pavimento e si fermano contro gli altri banchi, le sedie, gli ostacoli, la cattedra e i muri.
 - Tra una fila e l'altra un banco con la sua sedia non passa: per cambiare fila serve il posto libero
   proprio davanti o dietro. Davanti alla prima fila, a sinistra della cattedra, c'è spazio per spostarsi di lato.
-- I banchi non si ruotano e non vanno nelle caselle da cui la LIM non si vede (a righe).
+- Nel ferro di cavallo i banchi sui lati guardano verso il centro: un banco che arriva su un lato
+  si gira da solo. Chiacchierano i vicini lungo la U, anche nell'angolo; chi è di fronte, no.
+- Per il resto i banchi non si ruotano e non vanno nelle caselle da cui la LIM non si vede (a righe).
 - Scopo: zero chiacchiere con il minor numero di mosse. L'obiettivo indicato è il numero di
   mosse di una soluzione trovata dal generatore: si può fare meglio?
 
-Ci sono 8 livelli di difficoltà crescente. Ogni classe è generata partendo da una classe
+Ci sono 10 livelli di difficoltà crescente. Ogni classe è generata partendo da una classe
 già sistemata e mescolandola con mosse lecite, quindi ha sempre una soluzione; le classi
 troppo facili per il livello vengono scartate. In corridoio, ogni tanto, passa qualcuno. L'indirizzo (`?livello=3&classe=12345`) identifica la classe,
 quindi si può condividere.
