@@ -31,6 +31,13 @@ quindi si può condividere.
 La classe, la disposizione e i nomi dei bambini sono tutti inventati:
 nessun riferimento a persone, scuole o luoghi reali.
 
+## Lingue
+
+Italiano (originale), inglese, francese, spagnolo, portoghese, cinese e arabo: la lingua
+segue le preferenze del browser (se nessuna corrisponde, inglese) e si può forzare con
+`?lang=fr` nell'indirizzo. Le traduzioni sono state generate con l'IA, e la finestra
+"Aiuto" lo dice. In arabo l'interfaccia va da destra a sinistra; la pianta resta uguale.
+
 ## Come app
 
 Il gioco si può installare sul telefono, sul tablet o sul computer: nel menu del browser
@@ -49,6 +56,7 @@ npm test       # test della logica (node --test)
 - `js/core.js`: regole, livelli e generazione casuale (senza DOM)
 - `js/game.js`: disegno della pianta, trascinamento e interfaccia
 - `js/corridor.js`: chi passa in corridoio (solo decorazione)
+- `js/i18n.js`: traduzioni
 - `manifest.webmanifest`, `sw.js`, `icons/`: installazione come app e gioco senza rete
 - `tests/`: test delle regole e della risolvibilità dei livelli
 

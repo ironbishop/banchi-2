@@ -135,6 +135,8 @@ button.icon svg { width: 1em; height: 1em; }
 .door-swing { fill: none; stroke: #8a7f74; stroke-dasharray: 4 3; }
 .door-leaf { stroke: #8a7f74; stroke-width: 4; stroke-linecap: round; }
 .label.corridor { letter-spacing: .3em; }
+/* niente spaziatura dove le lettere sono legate (arabo) o sono ideogrammi (cinese) */
+html[lang="ar"] .label.corridor, html[lang="zh"] .label.corridor { letter-spacing: 0; }
 .window { fill: #bfe3f5; }
 .obstacle-pilastro { fill: #9b958e; stroke: #6c665f; }
 .obstacle-armadio { fill: #8b5e34; stroke: #5d3d20; }

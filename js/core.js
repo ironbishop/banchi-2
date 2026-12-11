@@ -60,7 +60,8 @@ export const LEVELS = [
   { title: 'Campioni del mondo', layout: 'file', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 20, talk: 0.6, minPar: 5 },
 ];
 
-const NAMES = [
+// nomi inventati (in italiano: le altre lingue li sostituiscono, vedi i18n.js)
+export const NAMES = [
   'Alice', 'Andrea', 'Anna', 'Aurora', 'Beatrice', 'Bianca', 'Camilla', 'Carlo',
   'Chiara', 'Cristian', 'Davide', 'Diego', 'Elena', 'Emma', 'Enea', 'Edoardo',
   'Federico', 'Filippo', 'Francesco', 'Gabriele', 'Giada', 'Ginevra', 'Giorgia',

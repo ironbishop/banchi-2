@@ -1,9 +1,10 @@
 import {
-  GEOM, GROUPS, LEVELS, OBSTACLE_TYPES, ANGLE,
+  GEOM, GROUPS, LEVELS, ANGLE, NAMES,
   getLayout, findTalkers, generateLevel, randomSeed,
   buildWorld, slide, findSnap, reachable,
 } from './core.js';
 import { Corridor } from './corridor.js';
+import { tr, kidName, applyStatic } from './i18n.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -111,7 +112,7 @@ function drawRoom() {
   const outside = el('g', { class: 'outside' }, svg); // tutto ciò che sta fuori dall'aula
   el('rect', { class: 'corridor-floor', x: -out, y: 0, width: out, height: H }, outside);
   el('rect', { class: 'corridor-wall', x: -out, y: 0, width: 4, height: H }, outside);
-  text('Corridoio', { class: 'label corridor', x: -out + 14, y: 300, transform: `rotate(-90 ${-out + 14} 300)` }, outside);
+  text(tr.corridor, { class: 'label corridor', x: -out + 14, y: 300, transform: `rotate(-90 ${-out + 14} 300)` }, outside);
   outside.appendChild(corridor.layer);
 
   el('rect', { class: 'wall', x: 0, y: 0, width: W, height: H, rx: 6 }, svg);
@@ -121,24 +122,24 @@ function drawRoom() {
   const lim = GEOM.lim;
   el('rect', { class: 'lim', x: lim.x - lim.w / 2, y: 8, width: lim.w, height: 16, rx: 3 }, svg);
   el('rect', { class: 'lim-screen', x: lim.x - lim.w / 2 + 6, y: 11, width: lim.w - 12, height: 10, rx: 2 }, svg);
-  text('LIM', { class: 'label', x: lim.x, y: 40 }, svg);
+  text(tr.lim, { class: 'label', x: lim.x, y: 40 }, svg);
 
   // cattedra (con la sedia della maestra verso il muro), davanti a destra vicino alle finestre
   const ct = GEOM.cattedra;
   el('rect', { class: 'desk-chair', x: ct.x + ct.w / 2 - 15, y: ct.y, width: 30, height: 16, rx: 4, fill: '#6d6a66' }, svg);
   el('rect', { class: 'cattedra', x: ct.x, y: ct.y + 22, width: ct.w, height: ct.h - 22, rx: 4 }, svg);
-  text('Cattedra', { class: 'label light', x: ct.x + ct.w / 2, y: ct.y + 51 }, svg);
+  text(tr.cattedra, { class: 'label light', x: ct.x + ct.w / 2, y: ct.y + 51 }, svg);
 
   // porta sul muro sinistro: si apre verso il corridoio, fuori dall'aula
   const dy0 = 55, dh = 60;
   el('rect', { class: 'door', x: 0, y: dy0, width: w, height: dh }, svg);
   el('line', { class: 'door-leaf', x1: 0, y1: dy0, x2: -dh, y2: dy0 }, outside);
   el('path', { class: 'door-swing', d: `M 0 ${dy0 + dh} A ${dh} ${dh} 0 0 1 ${-dh} ${dy0}` }, outside);
-  text('Porta', { class: 'label', x: -32, y: dy0 + dh + 18 }, outside);
+  text(tr.door, { class: 'label', x: -32, y: dy0 + dh + 18 }, outside);
 
   // finestre sul muro destro
   for (const y of [70, 190, 300, 410]) el('rect', { class: 'window', x: W - w + 4, y, width: w - 8, height: 60 }, svg);
-  text('Finestre', { class: 'label light', x: W - 7, y: 160, transform: `rotate(90 ${W - 7} 160)` }, svg);
+  text(tr.windows, { class: 'label light', x: W - 7, y: 160, transform: `rotate(90 ${W - 7} 160)` }, svg);
 
   // posti
   const cells = el('g', {}, svg);
@@ -146,7 +147,7 @@ function drawRoom() {
   for (const s of layout().slots) {
     const f = slotFrame(s, cells);
     const r = el('rect', { x: -29, y: -29, width: 58, height: 38, rx: 4, class: blind.has(s.id) ? 'blind' : 'cell' }, f);
-    if (blind.has(s.id)) title('Da qui non si vede la LIM', r);
+    if (blind.has(s.id)) title(tr.blind, r);
   }
 
   // ostacoli
@@ -166,7 +167,7 @@ function drawRoom() {
 
 function drawObstacle(o, parent) {
   const s = slotOf(o.slot);
-  const label = OBSTACLE_TYPES.find((t) => t.type === o.type)?.label ?? 'Ostacolo';
+  const label = tr.obstacles[o.type] ?? o.type;
   const g = el('g', {}, parent);
   title(label, g);
   const f = slotFrame(s, g);
@@ -199,7 +200,7 @@ function drawObstacle(o, parent) {
         el('ellipse', { class: cls, cx: ex, cy: ey, rx: 10, ry: 6, transform: `rotate(${(a * 180) / Math.PI} ${ex} ${ey})` }, f);
       }
   }
-  if (s.orient === 'up') text(o.type === 'sostegno' ? 'Sostegno' : label, { class: 'label', x: s.cx, y: s.cy + 44 }, g);
+  if (s.orient === 'up') text(o.type === 'sostegno' ? tr.sostegnoShort : label, { class: 'label', x: s.cx, y: s.cy + 44 }, g);
 }
 
 // ---------- banchi ----------
@@ -216,8 +217,9 @@ function deskNode(d) {
   // scritte sempre dritte, sopra il piano del banco
   const labels = el('g', { class: 'labels' }, g);
   if (d.group !== null) text(GROUPS[d.group].symbol, { class: 'sym' }, labels);
-  text(d.name, { class: 'name' }, labels);
-  title(d.group === null ? `${d.name} (tranquillo)` : `${d.name} (gruppo ${GROUPS[d.group].name})`, g);
+  const name = kidName(d.name, NAMES);
+  text(name, { class: 'name' }, labels);
+  title(`${name} (${d.group === null ? tr.calmTag : tr.chattyTag})`, g);
   placeNode(g, { x: s.cx, y: s.cy }, ANGLE[s.orient]);
   g.addEventListener('pointerdown', (e) => startDrag(e, d, g));
   // non tutti i browser rispettano touch-action sugli elementi SVG: il tocco su un banco
@@ -272,8 +274,12 @@ function render() {
     el('path', { class: 'talk-line', d: `M ${pa.x} ${pa.y} Q ${mx + fx * 22} ${my + fy * 22} ${pb.x} ${pb.y}` }, layers.lines);
     const bx = mx + fx * 26, by = my + fy * 26;
     const bubble = el('g', { class: 'bubble' }, layers.bubbles);
-    el('rect', { x: bx - 22, y: by - 9, width: 44, height: 18, rx: 9 }, bubble);
-    text('bla bla', { x: bx, y: by + 4 }, bubble);
+    const r = el('rect', { x: bx - 22, y: by - 9, width: 44, height: 18, rx: 9 }, bubble);
+    const t = text(tr.bla, { x: bx, y: by + 4 }, bubble);
+    // la nuvoletta si adatta alla scritta (in alcune lingue è più lunga)
+    const w = Math.max(44, (t.getComputedTextLength?.() || 0) + 14);
+    r.setAttribute('x', bx - w / 2);
+    r.setAttribute('width', w);
   }
   updateHud(talkers.length);
 }
@@ -295,12 +301,12 @@ function drawLegend() {
   for (const d of state.desks) if (d.group !== null) groups.set(d.group, (groups.get(d.group) || 0) + 1);
   for (const [g, n] of [...groups].sort((a, b) => a[0] - b[0])) {
     const s = document.createElement('span');
-    s.innerHTML = `<i class="swatch" style="background:${GROUPS[g].fill}">${GROUPS[g].symbol}</i> ${n} ${GROUPS[g].name}`;
+    s.innerHTML = `<i class="swatch" style="background:${GROUPS[g].fill}">${GROUPS[g].symbol}</i> ${tr.count(n, tr.groups[g])}`;
     leg.appendChild(s);
   }
   const calm = state.desks.filter((d) => d.group === null).length;
   const s = document.createElement('span');
-  s.innerHTML = `<i class="swatch" style="background:#dcc19a"></i> ${calm} tranquilli`;
+  s.innerHTML = `<i class="swatch" style="background:#dcc19a"></i> ${tr.count(calm, tr.calm)}`;
   leg.appendChild(s);
 }
 
@@ -414,11 +420,7 @@ function checkWin() {
   store(doneKey(state.level.num), 1);
   fillLevelSelect();
   updateHud(0);
-  $('win-text').textContent =
-    `Hai separato tutti i chiacchieroni in ${moves} ${moves === 1 ? 'mossa' : 'mosse'}` +
-    (moves < state.level.par ? `, meglio dell'obiettivo (${state.level.par})! ⭐` :
-      moves === state.level.par ? ", proprio come l'obiettivo! ⭐" : ` (obiettivo: ${state.level.par}).`) +
-    (record && prev ? ' Nuovo record per questa classe!' : '');
+  $('win-text').textContent = tr.win(moves, state.level.par, Boolean(record && prev));
   $('btn-next').hidden = state.level.num >= LEVELS.length;
   setTimeout(() => $('win').showModal(), 450);
 }
@@ -447,7 +449,7 @@ function fillLevelSelect() {
   LEVELS.forEach((lv, i) => {
     const o = document.createElement('option');
     o.value = String(i + 1);
-    o.textContent = `${i + 1}. ${lv.title}${store(doneKey(i + 1)) ? ' ✓' : ''}`;
+    o.textContent = `${i + 1}. ${tr.levels[i] ?? lv.title}${store(doneKey(i + 1)) ? ' ✓' : ''}`;
     sel.appendChild(o);
   });
   if (cur) sel.value = cur;
@@ -485,7 +487,7 @@ function reset() {
 function setCompact(on) {
   document.documentElement.classList.toggle('compact', on);
   const b = $('btn-compact');
-  b.title = on ? 'Mostra la barra completa' : 'Riduci la barra';
+  b.title = on ? tr.expandTitle : tr.reduceTitle;
   b.setAttribute('aria-pressed', String(on));
   updateViewBox();
 }
@@ -522,9 +524,9 @@ async function toggleFullscreen() {
 function updateFullscreenButton() {
   const b = $('btn-full');
   const on = Boolean(fsElement());
-  b.title = on ? 'Esci da schermo intero' : 'Schermo intero';
+  b.title = on ? tr.exitFullscreen : tr.fullscreen;
   b.setAttribute('aria-label', b.title);
-  $('full-text').textContent = on ? 'Esci da schermo intero' : 'Schermo intero';
+  $('full-text').textContent = b.title;
   b.classList.toggle('active', on);
 }
 
@@ -532,6 +534,7 @@ function updateFullscreenButton() {
 if (fsEnabled) {
   $('btn-full').hidden = false;
   $('btn-full').addEventListener('click', toggleFullscreen);
+  updateFullscreenButton();
   document.addEventListener('fullscreenchange', updateFullscreenButton);
   document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
 }
@@ -545,6 +548,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
 // ---------- avvio ----------
 
+applyStatic();
 fillLevelSelect();
 $('level-select').addEventListener('change', (e) => startLevel(Number(e.target.value), randomSeed()));
 $('btn-undo').addEventListener('click', undo);

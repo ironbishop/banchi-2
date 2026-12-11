@@ -1,9 +1,9 @@
 // Service worker: il gioco funziona anche senza rete.
 // Prima la rete (così si vede sempre l'ultima versione pubblicata), poi la copia salvata.
-const CACHE = 'banchi2-v1';
+const CACHE = 'banchi2-v2';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/game.js', 'js/core.js', 'js/corridor.js',
+  'js/game.js', 'js/core.js', 'js/corridor.js', 'js/i18n.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
