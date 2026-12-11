@@ -96,6 +96,7 @@ export class Corridor {
     this.walkers = [];
     this.last = 0;
     this.timer = null;
+    this.visible = true; // se il corridoio non si vede, non fa passare nessuno
   }
 
   start() {
@@ -105,7 +106,7 @@ export class Corridor {
   }
 
   spawn() {
-    if (this.walkers.length < 3 && !document.hidden) {
+    if (this.visible && this.walkers.length < 3 && !document.hidden) {
       const tot = KINDS.reduce((a, k) => a + k.w, 0);
       let r = Math.random() * tot;
       const kind = KINDS.find((k) => (r -= k.w) <= 0) ?? KINDS[0];

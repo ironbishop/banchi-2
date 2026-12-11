@@ -75,9 +75,20 @@ function store(key, val) {
 let layers = {};
 const corridor = new Corridor({ xMin: -GEOM.outside + 14, xMax: -12, height: GEOM.height });
 
+// Sugli schermi piccoli (telefono) il corridoio resta fuori dall'inquadratura: più spazio ai banchi.
+const smallScreen = window.matchMedia('(max-width: 640px), (max-height: 480px)');
+function updateViewBox() {
+  const out = smallScreen.matches ? 0 : GEOM.outside;
+  svg.setAttribute('viewBox', `${-out} 0 ${GEOM.width + out} ${GEOM.height}`);
+  // nascosto davvero: con la pianta centrata, ai lati resterebbe visibile
+  svg.querySelector('.outside')?.setAttribute('display', out > 0 ? 'inline' : 'none');
+  corridor.visible = out > 0;
+}
+smallScreen.addEventListener('change', updateViewBox);
+
 function drawRoom() {
   svg.replaceChildren();
-  svg.setAttribute('viewBox', `${-GEOM.outside} 0 ${GEOM.width + GEOM.outside} ${GEOM.height}`);
+  updateViewBox();
   const W = GEOM.width, H = GEOM.height, w = GEOM.wall;
 
   const defs = el('defs', {}, svg);
@@ -87,10 +98,11 @@ function drawRoom() {
 
   // corridoio fuori dall'aula, con chi passa
   const out = GEOM.outside;
-  el('rect', { class: 'corridor-floor', x: -out, y: 0, width: out, height: H }, svg);
-  el('rect', { class: 'corridor-wall', x: -out, y: 0, width: 4, height: H }, svg);
-  text('Corridoio', { class: 'label corridor', x: -out + 14, y: 300, transform: `rotate(-90 ${-out + 14} 300)` }, svg);
-  svg.appendChild(corridor.layer);
+  const outside = el('g', { class: 'outside' }, svg); // tutto ciò che sta fuori dall'aula
+  el('rect', { class: 'corridor-floor', x: -out, y: 0, width: out, height: H }, outside);
+  el('rect', { class: 'corridor-wall', x: -out, y: 0, width: 4, height: H }, outside);
+  text('Corridoio', { class: 'label corridor', x: -out + 14, y: 300, transform: `rotate(-90 ${-out + 14} 300)` }, outside);
+  outside.appendChild(corridor.layer);
 
   el('rect', { class: 'wall', x: 0, y: 0, width: W, height: H, rx: 6 }, svg);
   el('rect', { class: 'floor', x: w, y: w, width: W - 2 * w, height: H - 2 * w }, svg);
@@ -110,9 +122,9 @@ function drawRoom() {
   // porta sul muro sinistro: si apre verso il corridoio, fuori dall'aula
   const dy0 = 55, dh = 60;
   el('rect', { class: 'door', x: 0, y: dy0, width: w, height: dh }, svg);
-  el('line', { class: 'door-leaf', x1: 0, y1: dy0, x2: -dh, y2: dy0 }, svg);
-  el('path', { class: 'door-swing', d: `M 0 ${dy0 + dh} A ${dh} ${dh} 0 0 1 ${-dh} ${dy0}` }, svg);
-  text('Porta', { class: 'label', x: -32, y: dy0 + dh + 18 }, svg);
+  el('line', { class: 'door-leaf', x1: 0, y1: dy0, x2: -dh, y2: dy0 }, outside);
+  el('path', { class: 'door-swing', d: `M 0 ${dy0 + dh} A ${dh} ${dh} 0 0 1 ${-dh} ${dy0}` }, outside);
+  text('Porta', { class: 'label', x: -32, y: dy0 + dh + 18 }, outside);
 
   // finestre sul muro destro
   for (const y of [70, 190, 300, 410]) el('rect', { class: 'window', x: W - w + 4, y, width: w - 8, height: 60 }, svg);
@@ -131,6 +143,7 @@ function drawRoom() {
   const obst = el('g', {}, svg);
   for (const o of state.level.obstacles) drawObstacle(o, obst);
 
+  updateViewBox();
   layers = {
     reach: el('g', {}, svg),
     lines: el('g', {}, svg),
@@ -197,6 +210,9 @@ function deskNode(d) {
   title(d.group === null ? `${d.name} (tranquillo)` : `${d.name} (gruppo ${GROUPS[d.group].name})`, g);
   placeNode(g, { x: s.cx, y: s.cy }, ANGLE[s.orient]);
   g.addEventListener('pointerdown', (e) => startDrag(e, d, g));
+  // non tutti i browser rispettano touch-action sugli elementi SVG: il tocco su un banco
+  // non deve mai scorrere o ingrandire la pagina
+  g.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   return g;
 }
 
@@ -472,6 +488,42 @@ $('btn-compact').addEventListener('click', () => {
   setCompact(on);
   store('banchi2:compact', on ? 1 : 0);
 });
+
+// ---------- schermo intero ----------
+
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsEnabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+
+async function toggleFullscreen() {
+  const root = document.documentElement;
+  try {
+    if (fsElement()) {
+      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      return;
+    }
+    await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+    // su telefono e tablet prova a tenere lo schermo in orizzontale (la pianta è larga)
+    if (window.matchMedia('(pointer: coarse)').matches) await screen.orientation?.lock?.('landscape').catch(() => {});
+  } catch {
+    // il browser ha rifiutato: si resta come prima
+  }
+}
+
+function updateFullscreenButton() {
+  const b = $('btn-full');
+  const on = Boolean(fsElement());
+  b.title = on ? 'Esci da schermo intero' : 'Schermo intero';
+  b.setAttribute('aria-label', b.title);
+  b.classList.toggle('active', on);
+}
+
+// Su iPhone Safari lo schermo intero per le pagine non esiste: il pulsante resta nascosto.
+if (fsEnabled) {
+  $('btn-full').hidden = false;
+  $('btn-full').addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenButton);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+}
 
 // ---------- avvio ----------
 

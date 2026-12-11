@@ -16,7 +16,7 @@
 
   <section class="hud" aria-label="Controlli">
     <label class="level">
-      Livello
+      <span class="level-text">Livello</span>
       <select id="level-select"></select>
     </label>
     <div class="stats">
@@ -28,8 +28,9 @@
     <div class="buttons">
       <button id="btn-undo" type="button" title="Annulla l'ultima mossa">Annulla</button>
       <button id="btn-reset" type="button" title="Rimetti i banchi come all'inizio">Ricomincia</button>
-      <button id="btn-new" type="button" title="Genera una nuova classe">🎲 Nuova classe</button>
+      <button id="btn-new" type="button" title="Genera una nuova classe">🎲<span class="btn-text"> Nuova classe</span></button>
       <button id="btn-help" type="button" title="Come si gioca">?</button>
+ <button id="btn-full" type="button" class="icon" hidden title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg></button>
       <button id="btn-compact" type="button" class="toggle" aria-pressed="false" title="Riduci la barra">▲</button>
     </div>
   </section>
