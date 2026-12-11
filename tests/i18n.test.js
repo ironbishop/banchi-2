@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGS, STRINGS, detectLang } from '../js/i18n.js';
+import { LANGS, LANG_NAMES, STRINGS, detectLang } from '../js/i18n.js';
 import { LEVELS, NAMES, GROUPS, OBSTACLE_TYPES } from '../js/core.js';
 
 test('ogni lingua ha tutti i testi', () => {
@@ -17,6 +17,10 @@ test('ogni lingua ha tutti i testi', () => {
     assert.match(t.win(3, 4, true), /3/);
     assert.match(t.count(5, 'x'), /5/);
   }
+});
+
+test('ogni lingua ha il suo nome nel selettore', () => {
+  for (const l of LANGS) assert.ok(LANG_NAMES[l], l);
 });
 
 test('nomi dei bambini: stessa quantità e tutti diversi', () => {
@@ -42,4 +46,8 @@ test('la lingua segue le preferenze del browser', () => {
   assert.equal(detectLang('', ['de-DE', 'ja']), 'en'); // nessuna corrispondenza: inglese
   assert.equal(detectLang('?livello=2&lang=ar', ['it-IT']), 'ar'); // forzata nell'indirizzo
   assert.equal(detectLang('?lang=xx', ['es']), 'es');
+  // la lingua scelta col selettore vince sul browser, ma non sull'indirizzo
+  assert.equal(detectLang('', ['it-IT'], 'zh'), 'zh');
+  assert.equal(detectLang('?lang=fr', ['it-IT'], 'zh'), 'fr');
+  assert.equal(detectLang('', ['it-IT'], 'xx'), 'it');
 });

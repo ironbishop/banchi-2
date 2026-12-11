@@ -4,7 +4,7 @@ import {
   buildWorld, slide, findSnap, reachable,
 } from './core.js';
 import { Corridor } from './corridor.js';
-import { tr, kidName, applyStatic } from './i18n.js';
+import { tr, kidName, applyStatic, lang, LANGS, LANG_NAMES, switchLang } from './i18n.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -550,6 +550,17 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
 applyStatic();
 fillLevelSelect();
+
+// selettore della lingua: ogni lingua col suo nome nella lingua stessa
+for (const code of LANGS) {
+  const o = document.createElement('option');
+  o.value = code;
+  o.textContent = `${code.toUpperCase()} · ${LANG_NAMES[code]}`; // a barra stretta si vede solo la sigla
+  o.lang = code;
+  $('lang-select').appendChild(o);
+}
+$('lang-select').value = lang;
+$('lang-select').addEventListener('change', (e) => switchLang(e.target.value));
 $('level-select').addEventListener('change', (e) => startLevel(Number(e.target.value), randomSeed()));
 $('btn-undo').addEventListener('click', undo);
 $('btn-reset').addEventListener('click', reset);

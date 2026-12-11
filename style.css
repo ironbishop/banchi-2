@@ -37,6 +37,8 @@ h1 span { color: var(--accent); }
 }
 
 .level { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.lang { display: flex; gap: 4px; align-items: center; }
+.compact .lang select { max-width: 7em; }
 select, button {
   font: inherit;
   border-radius: 8px;
@@ -92,9 +94,13 @@ button, select { white-space: nowrap; }
 /* schermi medi (telefono in orizzontale): barra ridotta più stretta, tutto su una riga */
 @media (max-width: 900px) {
   .compact .level-text, .compact .btn-text { display: none; }
-  .compact .level select { max-width: 9.5em; }
-  .compact .hud { gap: 6px 10px; }
-  .compact .stats { gap: 8px; }
+  .compact .level select { max-width: 8.5em; }
+  .compact .lang span { display: none; }
+  .compact .lang select { width: 3.6em; }
+  .compact .hud { gap: 6px 6px; padding: 4px 6px; }
+  .compact .stats { gap: 6px; }
+  .compact .stat-label { font-size: .62rem; letter-spacing: .02em; }
+  .compact select, .compact button { padding: 2px 6px; }
 }
 @media (max-width: 760px) {
   .compact .hud { flex-wrap: wrap; justify-content: center; }

@@ -3,6 +3,9 @@
 // si può forzare con ?lang=xx nell'indirizzo. Se nessuna lingua corrisponde: inglese.
 
 export const LANGS = ['it', 'en', 'fr', 'es', 'pt', 'zh', 'ar'];
+// nome di ogni lingua scritto nella lingua stessa, per il selettore
+export const LANG_NAMES = { it: 'Italiano', en: 'English', fr: 'Français', es: 'Español', pt: 'Português', zh: '中文', ar: 'العربية' };
+const SAVED_KEY = 'banchi2:lang';
 const RTL = ['ar'];
 const FALLBACK = 'en';
 
@@ -12,7 +15,7 @@ const T = {
     title: 'Banchi 2 – Separa i chiacchieroni',
     description: 'Gioco: sposta i banchi della classe e separa i bambini che chiacchierano.',
     subtitle: 'Sposta i banchi e separa i bambini che chiacchierano!',
-    controls: 'Controlli', level: 'Livello', moves: 'Mosse', goal: 'Obiettivo', talks: 'Chiacchiere', record: 'Record',
+    language: 'Lingua', controls: 'Controlli', level: 'Livello', moves: 'Mosse', goal: 'Obiettivo', talks: 'Chiacchiere', record: 'Record',
     undo: 'Annulla', undoTitle: "Annulla l'ultima mossa",
     reset: 'Ricomincia', resetTitle: "Rimetti i banchi come all'inizio",
     newClass: 'Nuova classe', newClassTitle: 'Genera una nuova classe',
@@ -44,7 +47,7 @@ const T = {
     title: 'Banchi 2 – Separate the chatterboxes',
     description: 'Game: move the desks in the classroom and separate the children who chat.',
     subtitle: 'Move the desks and separate the children who chat!',
-    controls: 'Controls', level: 'Level', moves: 'Moves', goal: 'Goal', talks: 'Chatter', record: 'Best',
+    language: 'Language', controls: 'Controls', level: 'Level', moves: 'Moves', goal: 'Goal', talks: 'Chatter', record: 'Best',
     undo: 'Undo', undoTitle: 'Undo the last move',
     reset: 'Restart', resetTitle: 'Put the desks back as they were at the start',
     newClass: 'New class', newClassTitle: 'Generate a new class',
@@ -102,7 +105,7 @@ const T = {
     title: 'Banchi 2 – Sépare les bavards',
     description: 'Jeu : déplace les bureaux de la classe et sépare les enfants qui bavardent.',
     subtitle: 'Déplace les bureaux et sépare les enfants qui bavardent !',
-    controls: 'Commandes', level: 'Niveau', moves: 'Coups', goal: 'Objectif', talks: 'Bavardages', record: 'Record',
+    language: 'Langue', controls: 'Commandes', level: 'Niveau', moves: 'Coups', goal: 'Objectif', talks: 'Bavardages', record: 'Record',
     undo: 'Annuler', undoTitle: 'Annuler le dernier coup',
     reset: 'Recommencer', resetTitle: 'Remettre les bureaux comme au début',
     newClass: 'Nouvelle classe', newClassTitle: 'Générer une nouvelle classe',
@@ -160,7 +163,7 @@ const T = {
     title: 'Banchi 2 – Separa a los charlatanes',
     description: 'Juego: mueve los pupitres de la clase y separa a los niños que charlan.',
     subtitle: '¡Mueve los pupitres y separa a los niños que charlan!',
-    controls: 'Controles', level: 'Nivel', moves: 'Movimientos', goal: 'Objetivo', talks: 'Charlas', record: 'Récord',
+    language: 'Idioma', controls: 'Controles', level: 'Nivel', moves: 'Movimientos', goal: 'Objetivo', talks: 'Charlas', record: 'Récord',
     undo: 'Deshacer', undoTitle: 'Deshacer el último movimiento',
     reset: 'Reiniciar', resetTitle: 'Volver a colocar los pupitres como al principio',
     newClass: 'Nueva clase', newClassTitle: 'Generar una clase nueva',
@@ -218,7 +221,7 @@ const T = {
     title: 'Banchi 2 – Separe os tagarelas',
     description: 'Jogo: mova as carteiras da sala e separe as crianças que conversam.',
     subtitle: 'Mova as carteiras e separe as crianças que conversam!',
-    controls: 'Controles', level: 'Nível', moves: 'Jogadas', goal: 'Objetivo', talks: 'Conversas', record: 'Recorde',
+    language: 'Idioma', controls: 'Controles', level: 'Nível', moves: 'Jogadas', goal: 'Objetivo', talks: 'Conversas', record: 'Recorde',
     undo: 'Desfazer', undoTitle: 'Desfazer a última jogada',
     reset: 'Recomeçar', resetTitle: 'Colocar as carteiras como no início',
     newClass: 'Nova turma', newClassTitle: 'Gerar uma nova turma',
@@ -276,7 +279,7 @@ const T = {
     title: 'Banchi 2 – 把话痨分开',
     description: '游戏：移动教室里的课桌，把爱聊天的孩子分开。',
     subtitle: '移动课桌，把爱聊天的孩子分开！',
-    controls: '控制', level: '关卡', moves: '步数', goal: '目标', talks: '聊天', record: '最佳',
+    language: '语言', controls: '控制', level: '关卡', moves: '步数', goal: '目标', talks: '聊天', record: '最佳',
     undo: '撤销', undoTitle: '撤销上一步',
     reset: '重来', resetTitle: '把课桌放回最初的位置',
     newClass: '新班级', newClassTitle: '生成一个新班级',
@@ -328,7 +331,7 @@ const T = {
     title: 'Banchi 2 – افصل الثرثارين',
     description: 'لعبة: حرّك مقاعد الصف وافصل الأطفال الذين يتحدثون.',
     subtitle: 'حرّك المقاعد وافصل الأطفال الذين يتحدثون!',
-    controls: 'عناصر التحكم', level: 'المستوى', moves: 'الحركات', goal: 'الهدف', talks: 'الثرثرة', record: 'الرقم القياسي',
+    language: 'اللغة', controls: 'عناصر التحكم', level: 'المستوى', moves: 'الحركات', goal: 'الهدف', talks: 'الثرثرة', record: 'الرقم القياسي',
     undo: 'تراجع', undoTitle: 'التراجع عن آخر حركة',
     reset: 'إعادة', resetTitle: 'إعادة المقاعد كما كانت في البداية',
     newClass: 'صف جديد', newClassTitle: 'إنشاء صف جديد',
@@ -381,9 +384,23 @@ const T = {
   },
 };
 
-export function detectLang(search = typeof location !== 'undefined' ? location.search : '', prefs = typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []) {
+function savedLang() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(SAVED_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Ordine: lingua nell'indirizzo (?lang=xx), poi quella scelta col selettore, poi le preferenze del browser.
+export function detectLang(
+  search = typeof location !== 'undefined' ? location.search : '',
+  prefs = typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : [],
+  saved = savedLang(),
+) {
   const forced = new URLSearchParams(search).get('lang');
   if (forced && LANGS.includes(forced)) return forced;
+  if (saved && LANGS.includes(saved)) return saved;
   for (const l of prefs) {
     const base = String(l || '').toLowerCase().split('-')[0];
     if (LANGS.includes(base)) return base;
@@ -392,6 +409,18 @@ export function detectLang(search = typeof location !== 'undefined' ? location.s
 }
 
 export const lang = detectLang();
+
+// Cambia lingua: la scelta resta salvata e la pagina si ricarica (stesso livello, stessa classe).
+export function switchLang(code) {
+  try {
+    localStorage.setItem(SAVED_KEY, code);
+  } catch {
+    // senza localStorage vale solo l'indirizzo
+  }
+  const url = new URL(location.href);
+  url.searchParams.set('lang', code);
+  location.replace(url);
+}
 export const tr = T[lang];
 export const STRINGS = T; // per i test
 
