@@ -57,7 +57,7 @@ export const LEVELS = [
   { title: 'Prima delle vacanze', layout: 'file', groups: [3, 3, 2], obstacles: 2, free: 4, scramble: 14, talk: 0.55, minPar: 4 },
   { title: 'Il giorno dopo la gita', layout: 'file', groups: [4, 3, 3], obstacles: 2, free: 4, scramble: 16, talk: 0.6, minPar: 4 },
   { title: 'Carnevale', layout: 'file', groups: [4, 4, 3, 2], obstacles: 3, free: 3, scramble: 18, talk: 0.6, minPar: 5 },
-  { title: 'Ultimo giorno di scuola', layout: 'file', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 20, talk: 0.6, minPar: 5 },
+  { title: 'Campioni del mondo', layout: 'file', groups: [5, 4, 3, 3, 2], obstacles: 3, free: 3, scramble: 20, talk: 0.6, minPar: 5 },
 ];
 
 const NAMES = [
