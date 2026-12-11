@@ -454,6 +454,25 @@ function reset() {
   render();
 }
 
+// ---------- barra ridotta ----------
+
+function setCompact(on) {
+  document.documentElement.classList.toggle('compact', on);
+  const b = $('btn-compact');
+  b.textContent = on ? '▼' : '▲';
+  b.title = on ? 'Mostra la barra completa' : 'Riduci la barra';
+  b.setAttribute('aria-pressed', String(on));
+}
+
+// Senza una scelta salvata, la barra parte ridotta sugli schermi bassi (es. TV).
+const savedCompact = store('banchi2:compact');
+setCompact(savedCompact === null ? window.innerHeight < 700 : savedCompact === '1');
+$('btn-compact').addEventListener('click', () => {
+  const on = !document.documentElement.classList.contains('compact');
+  setCompact(on);
+  store('banchi2:compact', on ? 1 : 0);
+});
+
 // ---------- avvio ----------
 
 fillLevelSelect();

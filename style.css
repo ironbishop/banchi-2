@@ -58,6 +58,44 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 #talks.good { color: #2f8f5b; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+button.toggle { padding: 6px 9px; font-size: .8rem; color: var(--muted); }
+
+/* --- barra ridotta (schermi bassi, TV) --- */
+.compact body {
+  max-width: none;
+  height: 100dvh;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.compact header { display: none; }
+.compact .hud {
+  flex-wrap: nowrap;
+  gap: 6px 14px;
+  padding: 4px 8px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+}
+.compact .level { font-size: .85rem; gap: 6px; }
+.compact .level select { max-width: 13em; text-overflow: ellipsis; }
+.compact select, .compact button { padding: 2px 8px; font-size: .85rem; border-radius: 6px; }
+.compact .stats { gap: 12px; }
+.compact .stat { flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; }
+.compact .stat-label { font-size: .68rem; }
+.compact .stat-value { font-size: 1.05rem; }
+.compact .buttons { flex-wrap: nowrap; gap: 4px; }
+.compact main { flex: 1; min-height: 0; }
+.compact #room { height: 100%; }
+.compact footer .legend { margin-top: 4px; font-size: .8rem; }
+@media (max-width: 760px) {
+  .compact .hud { flex-wrap: wrap; justify-content: center; }
+}
+/* schermo in verticale: la pianta è limitata dalla larghezza, niente spazio vuoto */
+@media (max-aspect-ratio: 1/1) {
+  .compact body { height: auto; }
+  .compact main { flex: none; }
+  .compact #room { height: auto; }
+}
 
 main { touch-action: none; }
 #room {
@@ -67,6 +105,7 @@ main { touch-action: none; }
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
+  overflow: hidden;
 }
 
 /* --- pianta --- */
