@@ -31,6 +31,12 @@ quindi si può condividere.
 La classe, la disposizione e i nomi dei bambini sono tutti inventati:
 nessun riferimento a persone, scuole o luoghi reali.
 
+## Come app
+
+Il gioco si può installare sul telefono, sul tablet o sul computer: nel menu del browser
+scegli «Installa app» o «Aggiungi a schermata Home». Si apre a schermo intero, in orizzontale,
+senza le barre del browser, e funziona anche senza rete.
+
 ## Sviluppo
 
 JavaScript puro (moduli ES) + SVG, senza dipendenze né build.
@@ -43,6 +49,7 @@ npm test       # test della logica (node --test)
 - `js/core.js`: regole, livelli e generazione casuale (senza DOM)
 - `js/game.js`: disegno della pianta, trascinamento e interfaccia
 - `js/corridor.js`: chi passa in corridoio (solo decorazione)
+- `manifest.webmanifest`, `sw.js`, `icons/`: installazione come app e gioco senza rete
 - `tests/`: test delle regole e della risolvibilità dei livelli
 
 Pubblicazione: GitHub Pages dal branch `main`, cartella principale.

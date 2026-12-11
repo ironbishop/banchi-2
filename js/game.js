@@ -536,6 +536,13 @@ if (fsEnabled) {
   document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
 }
 
+// ---------- app installabile ----------
+
+// Il service worker serve a installare il gioco come app e a giocare anche senza rete.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
 // ---------- avvio ----------
 
 fillLevelSelect();

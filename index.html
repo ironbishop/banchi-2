@@ -6,7 +6,14 @@
   <title>Banchi 2 – Separa i chiacchieroni</title>
   <meta name="description" content="Gioco: sposta i banchi della classe e separa i bambini che chiacchierano.">
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪑</text></svg>">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <!-- installabile come app: si apre a schermo intero, senza le barre del browser -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f4efe6">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Banchi 2">
 </head>
 <body>
   <header>
@@ -65,6 +72,8 @@
       <li>Nelle caselle a righe non si può sedere nessuno: da lì la LIM non si vede.</li>
     </ul>
     <p>Separa tutti i chiacchieroni con <b>meno mosse possibili</b>. L'<b>obiettivo</b> è il numero di mosse di una soluzione che conosciamo: riesci a fare meglio?</p>
+    <p class="note">Sul telefono si gioca meglio installando il gioco come app: nel menu del browser scegli
+      «Installa app» o «Aggiungi a schermata Home». Si apre a schermo intero, senza le barre del browser.</p>
     <p class="note">La classe, la disposizione e i nomi dei bambini sono tutti inventati: nessun riferimento a persone, scuole o luoghi reali.</p>
     <form method="dialog"><button>Ho capito</button></form>
   </dialog>
