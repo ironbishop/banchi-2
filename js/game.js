@@ -546,6 +546,17 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+// ---------- aiuto ----------
+
+// Il dialogo darebbe il fuoco al pulsante "Ho capito", in fondo, e scorrerebbe fin lì:
+// il fuoco va invece al testo (autofocus) e la lettura parte dall'inizio.
+function openHelp() {
+  const d = $('help');
+  d.showModal();
+  $('help-body').focus({ preventScroll: true });
+  d.scrollTop = 0;
+}
+
 // ---------- avvio ----------
 
 applyStatic();
@@ -565,7 +576,7 @@ $('level-select').addEventListener('change', (e) => startLevel(Number(e.target.v
 $('btn-undo').addEventListener('click', undo);
 $('btn-reset').addEventListener('click', reset);
 $('btn-new').addEventListener('click', () => startLevel(state.level.num, randomSeed()));
-$('btn-help').addEventListener('click', () => $('help').showModal());
+$('btn-help').addEventListener('click', openHelp);
 $('win').addEventListener('close', () => {
   const v = $('win').returnValue;
   if (v === 'next') startLevel(Math.min(state.level.num + 1, LEVELS.length), randomSeed());
@@ -586,5 +597,5 @@ const startSeed = parseInt(params.get('classe'), 10);
 startLevel(startNum, Number.isFinite(startSeed) ? startSeed : randomSeed());
 if (!store('banchi2:seen-help')) {
   store('banchi2:seen-help', 1);
-  $('help').showModal();
+  openHelp();
 }
