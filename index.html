@@ -29,9 +29,10 @@
       <button id="btn-undo" type="button" title="Annulla l'ultima mossa">Annulla</button>
       <button id="btn-reset" type="button" title="Rimetti i banchi come all'inizio">Ricomincia</button>
       <button id="btn-new" type="button" title="Genera una nuova classe">🎲<span class="btn-text"> Nuova classe</span></button>
-      <button id="btn-help" type="button" title="Come si gioca">?</button>
- <button id="btn-full" type="button" class="icon" hidden title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg></button>
-      <button id="btn-compact" type="button" class="toggle" aria-pressed="false" title="Riduci la barra">▲</button>
+      <!-- a barra completa le scritte, a barra ridotta i simboli -->
+      <button id="btn-help" type="button" title="Come si gioca"><span class="full-only">Aiuto</span><span class="compact-only">?</span></button>
+      <button id="btn-full" type="button" class="icon" hidden title="Schermo intero"><span class="full-only" id="full-text">Schermo intero</span><svg class="compact-only" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg></button>
+      <button id="btn-compact" type="button" aria-pressed="false" title="Riduci la barra"><span class="full-only">Riduci</span><span class="compact-only toggle-sym">▼</span></button>
     </div>
   </section>
 

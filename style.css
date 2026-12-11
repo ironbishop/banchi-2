@@ -58,7 +58,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 #talks.good { color: #2f8f5b; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-button.toggle { padding: 6px 9px; font-size: .8rem; color: var(--muted); }
+html:not(.compact) .compact-only, .compact .full-only { display: none; }
+.toggle-sym { font-size: .8em; color: var(--muted); }
 
 /* --- barra ridotta (schermi bassi, TV) --- */
 .compact body {

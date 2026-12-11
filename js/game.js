@@ -75,16 +75,26 @@ function store(key, val) {
 let layers = {};
 const corridor = new Corridor({ xMin: -GEOM.outside + 14, xMax: -12, height: GEOM.height });
 
-// Sugli schermi piccoli (telefono) il corridoio resta fuori dall'inquadratura: più spazio ai banchi.
+// Sugli schermi piccoli (telefono) il corridoio resta fuori dall'inquadratura, per dare più
+// spazio ai banchi; ma non quando la pianta è limitata dall'altezza (telefono in orizzontale):
+// lì ai lati c'è posto e il corridoio non toglie niente.
 const smallScreen = window.matchMedia('(max-width: 640px), (max-height: 480px)');
+const portrait = window.matchMedia('(max-aspect-ratio: 1/1)');
+function corridorFits() {
+  // solo a barra ridotta in orizzontale l'altezza della pianta non dipende dal suo contenuto
+  if (!document.documentElement.classList.contains('compact') || portrait.matches) return false;
+  const main = svg.parentElement;
+  return main.clientHeight > 0 && main.clientWidth / main.clientHeight >= (GEOM.width + GEOM.outside) / GEOM.height;
+}
 function updateViewBox() {
-  const out = smallScreen.matches ? 0 : GEOM.outside;
+  const out = !smallScreen.matches || corridorFits() ? GEOM.outside : 0;
   svg.setAttribute('viewBox', `${-out} 0 ${GEOM.width + out} ${GEOM.height}`);
   // nascosto davvero: con la pianta centrata, ai lati resterebbe visibile
   svg.querySelector('.outside')?.setAttribute('display', out > 0 ? 'inline' : 'none');
   corridor.visible = out > 0;
 }
 smallScreen.addEventListener('change', updateViewBox);
+window.addEventListener('resize', updateViewBox);
 
 function drawRoom() {
   svg.replaceChildren();
@@ -475,9 +485,9 @@ function reset() {
 function setCompact(on) {
   document.documentElement.classList.toggle('compact', on);
   const b = $('btn-compact');
-  b.textContent = on ? '▼' : '▲';
   b.title = on ? 'Mostra la barra completa' : 'Riduci la barra';
   b.setAttribute('aria-pressed', String(on));
+  updateViewBox();
 }
 
 // Senza una scelta salvata, la barra parte ridotta sugli schermi bassi (es. TV).
@@ -514,6 +524,7 @@ function updateFullscreenButton() {
   const on = Boolean(fsElement());
   b.title = on ? 'Esci da schermo intero' : 'Schermo intero';
   b.setAttribute('aria-label', b.title);
+  $('full-text').textContent = on ? 'Esci da schermo intero' : 'Schermo intero';
   b.classList.toggle('active', on);
 }
 
